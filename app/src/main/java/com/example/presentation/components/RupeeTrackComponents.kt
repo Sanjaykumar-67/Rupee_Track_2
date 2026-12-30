@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -67,25 +69,7 @@ import com.example.domain.calculation.DateUtilsLocal
 import com.example.domain.calculation.MoneyUtils
 import com.example.domain.model.BankType
 import com.example.domain.model.TransactionType
-import com.example.ui.theme.CanaraBankCyan
-import com.example.ui.theme.CanaraBankGold
-import com.example.ui.theme.CanaraBankSoft
-import com.example.ui.theme.CardBorder
-import com.example.ui.theme.CardSurface
-import com.example.ui.theme.ExpenseRed
-import com.example.ui.theme.IncomeGreen
-import com.example.ui.theme.IndianBankBlue
-import com.example.ui.theme.IndianBankSoft
-import com.example.ui.theme.IndigoHeroBloom
-import com.example.ui.theme.IndigoHeroEnd
-import com.example.ui.theme.IndigoHeroMid
-import com.example.ui.theme.IndigoHeroStart
-import com.example.ui.theme.IndigoPrimary
-import com.example.ui.theme.IndigoSoftTint
-import com.example.ui.theme.InkMuted
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
-import com.example.ui.theme.SurfaceSubtle
+import com.example.ui.theme.AppColors
 import com.example.ui.theme.parseHexColor
 
 @Composable
@@ -93,20 +77,21 @@ fun IndigoHeroContainer(
   modifier: Modifier = Modifier,
   content: @Composable BoxScope.() -> Unit
 ) {
+  val c = AppColors
   Box(
     modifier = modifier
       .fillMaxWidth()
       .drawBehind {
         drawRect(
           brush = Brush.linearGradient(
-            colors = listOf(IndigoHeroStart, IndigoHeroMid, IndigoHeroEnd),
+            colors = listOf(c.heroStart, c.heroMid, c.heroEnd),
             start = Offset(0f, 0f),
             end = Offset(size.width, size.height)
           )
         )
         drawCircle(
           brush = Brush.radialGradient(
-            colors = listOf(IndigoHeroBloom.copy(alpha = 0.42f), Color.Transparent),
+            colors = listOf(c.heroBloom.copy(alpha = 0.36f), Color.Transparent),
             center = Offset(size.width * 0.85f, size.height * 0.12f),
             radius = size.width * 0.55f
           ),
@@ -115,7 +100,7 @@ fun IndigoHeroContainer(
         )
         drawCircle(
           brush = Brush.radialGradient(
-            colors = listOf(Color(0xFF4C50D9).copy(alpha = 0.35f), Color.Transparent),
+            colors = listOf(c.heroAccentGlow.copy(alpha = 0.42f), Color.Transparent),
             center = Offset(size.width * 0.12f, size.height * 0.85f),
             radius = size.width * 0.5f
           ),
@@ -134,19 +119,20 @@ fun CleanCard(
   onClick: (() -> Unit)? = null,
   content: @Composable () -> Unit
 ) {
+  val c = AppColors
   val shape = RoundedCornerShape(cornerRadius)
   Surface(
     modifier = modifier
       .shadow(
-        elevation = 4.dp,
+        elevation = if (c.isDark) 6.dp else 4.dp,
         shape = shape,
-        ambientColor = Color(0x14171928),
-        spotColor = Color(0x14171928)
+        ambientColor = c.shadowColor,
+        spotColor = c.shadowColor
       )
       .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     shape = shape,
-    color = CardSurface,
-    border = BorderStroke(1.dp, CardBorder),
+    color = c.cardSurface,
+    border = BorderStroke(1.dp, c.cardBorder),
     content = content
   )
 }
@@ -178,7 +164,7 @@ fun CategoryIconTile(
     modifier = modifier
       .size(size)
       .clip(RoundedCornerShape(14.dp))
-      .background(tint.copy(alpha = 0.14f)),
+      .background(tint.copy(alpha = if (AppColors.isDark) 0.22f else 0.14f)),
     contentAlignment = Alignment.Center
   ) {
     Icon(
@@ -196,55 +182,59 @@ fun BankIdentityBadge(
   compact: Boolean = false,
   modifier: Modifier = Modifier
 ) {
+  val c = AppColors
   val bg = when (bankType) {
-    BankType.INDIAN_BANK -> IndianBankSoft
-    BankType.CANARA_BANK -> CanaraBankSoft
-    BankType.CASH_MANUAL -> SurfaceSubtle
+    BankType.INDIAN_BANK -> c.indianBankSoft
+    BankType.CANARA_BANK -> c.canaraBankSoft
+    BankType.CASH_MANUAL -> c.surfaceSubtle
   }
   val fg = when (bankType) {
-    BankType.INDIAN_BANK -> IndianBankBlue
-    BankType.CANARA_BANK -> CanaraBankCyan
-    BankType.CASH_MANUAL -> InkSecondary
+    BankType.INDIAN_BANK -> c.indianBankBlue
+    BankType.CANARA_BANK -> c.canaraBankCyan
+    BankType.CASH_MANUAL -> c.inkSecondary
   }
   Row(
     modifier = modifier
       .clip(RoundedCornerShape(999.dp))
       .background(bg)
-      .padding(horizontal = if (compact) 7.dp else 9.dp, vertical = if (compact) 2.dp else 4.dp),
+      .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 3.dp else 4.dp),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(4.dp)
+    horizontalArrangement = Arrangement.spacedBy(5.dp)
   ) {
     if (bankType == BankType.CANARA_BANK) {
       Box(
         modifier = Modifier
           .size(6.dp)
           .clip(CircleShape)
-          .background(CanaraBankGold)
+          .background(c.canaraBankGold)
       )
     } else if (bankType == BankType.INDIAN_BANK) {
       Box(
         modifier = Modifier
           .size(6.dp)
           .clip(CircleShape)
-          .background(IndianBankBlue)
+          .background(c.indianBankBlue)
       )
     }
     Text(
       text = if (compact) bankType.shortCode else bankType.displayName,
       color = fg,
-      fontSize = if (compact) 10.sp else 11.sp,
+      fontSize = if (compact) 10.5.sp else 11.5.sp,
+      letterSpacing = 0.25.sp,
       fontWeight = FontWeight.SemiBold,
-      maxLines = 1
+      maxLines = 1,
+      softWrap = false
     )
   }
 }
 
 @Composable
-fun BankCircleEmblem(bankType: BankType, size: Dp = 36.dp) {
+fun BankCircleEmblem(bankType: BankType, size: Dp = 40.dp) {
+  val c = AppColors
   val (bg, fg) = when (bankType) {
-    BankType.INDIAN_BANK -> IndianBankSoft to IndianBankBlue
-    BankType.CANARA_BANK -> CanaraBankSoft to CanaraBankCyan
-    BankType.CASH_MANUAL -> SurfaceSubtle to InkSecondary
+    BankType.INDIAN_BANK -> c.indianBankSoft to c.indianBankBlue
+    BankType.CANARA_BANK -> c.canaraBankSoft to c.canaraBankCyan
+    BankType.CASH_MANUAL -> c.surfaceSubtle to c.inkSecondary
   }
   Box(
     modifier = Modifier
@@ -257,7 +247,7 @@ fun BankCircleEmblem(bankType: BankType, size: Dp = 36.dp) {
       Box(
         modifier = Modifier
           .size(size)
-          .border(2.dp, CanaraBankGold.copy(alpha = 0.7f), CircleShape)
+          .border(2.dp, c.canaraBankGold.copy(alpha = 0.72f), CircleShape)
       )
     }
     Icon(
@@ -269,89 +259,94 @@ fun BankCircleEmblem(bankType: BankType, size: Dp = 36.dp) {
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TransactionRowItem(
   item: TransactionWithDetails,
   onClick: () -> Unit,
   modifier: Modifier = Modifier
 ) {
+  val c = AppColors
   val tx = item.transaction
   val cat = item.category
   val amountColor = when (tx.transactionType) {
-    TransactionType.DEBIT -> ExpenseRed
-    TransactionType.CREDIT, TransactionType.REFUND -> IncomeGreen
-    else -> InkPrimary
+    TransactionType.DEBIT -> c.expenseRed
+    TransactionType.CREDIT, TransactionType.REFUND -> c.incomeGreen
+    else -> c.inkPrimary
   }
   Row(
     modifier = modifier
       .fillMaxWidth()
       .clickable(onClick = onClick)
-      .padding(horizontal = 16.dp, vertical = 12.dp)
+      .padding(horizontal = 16.dp, vertical = 14.dp)
       .testTag("tx_row_${tx.id}"),
-    verticalAlignment = Alignment.CenterVertically
+    verticalAlignment = Alignment.Top
   ) {
     CategoryIconTile(
       iconKey = cat?.iconKey ?: "other",
-      colorHex = cat?.colorHex ?: "#7A8095",
-      size = 42.dp
+      colorHex = cat?.colorHex ?: "#838AA0",
+      size = 44.dp,
+      modifier = Modifier.padding(top = 2.dp)
     )
     Spacer(modifier = Modifier.width(12.dp))
-    Column(modifier = Modifier.weight(1f)) {
+    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
       Text(
         text = tx.senderOrRecipient.ifBlank { tx.description },
         style = MaterialTheme.typography.titleSmall,
-        color = InkPrimary,
+        color = c.inkPrimary,
         fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis
       )
-      Spacer(modifier = Modifier.height(3.dp))
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
       ) {
         BankIdentityBadge(bankType = tx.bankType, compact = true)
         Text(
           text = cat?.name ?: "Uncategorized",
           style = MaterialTheme.typography.bodySmall,
-          color = InkSecondary,
+          color = c.inkSecondary,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis
         )
         Text(
           text = "• ${DateUtilsLocal.formatShortDate(tx.transactionDateMillis)}",
           style = MaterialTheme.typography.bodySmall,
-          color = InkMuted,
+          color = c.inkMuted,
           maxLines = 1
         )
       }
       if (!tx.transactionReference.isNullOrBlank()) {
-        Spacer(modifier = Modifier.height(2.dp))
         Text(
           text = "Ref: ${tx.transactionReference}",
           style = MaterialTheme.typography.labelSmall,
-          color = InkMuted,
+          color = c.inkMuted,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis
         )
       }
     }
-    Spacer(modifier = Modifier.width(8.dp))
-    Column(horizontalAlignment = Alignment.End) {
+    Spacer(modifier = Modifier.width(10.dp))
+    Column(
+      horizontalAlignment = Alignment.End,
+      verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
       Text(
         text = MoneyUtils.formatSignedRupees(tx.amountPaise, tx.transactionType),
         style = MaterialTheme.typography.titleSmall,
         color = amountColor,
-        fontWeight = FontWeight.Bold
+        fontWeight = FontWeight.Bold,
+        softWrap = false
       )
-      Spacer(modifier = Modifier.height(2.dp))
       Text(
         text = when (tx.transactionType) {
           TransactionType.REFUND -> "Refund"
           else -> DateUtilsLocal.formatTime(tx.transactionDateMillis)
         },
         style = MaterialTheme.typography.labelSmall,
-        color = if (tx.transactionType == TransactionType.REFUND) IncomeGreen else InkMuted
+        color = if (tx.transactionType == TransactionType.REFUND) c.incomeGreen else c.inkMuted,
+        softWrap = false
       )
     }
   }
@@ -371,33 +366,34 @@ fun FloatingBottomNavigationBar(
   onAddClick: () -> Unit,
   modifier: Modifier = Modifier
 ) {
+  val c = AppColors
   Box(
     modifier = modifier
       .fillMaxWidth()
       .background(Color.Transparent)
       .windowInsetsPadding(WindowInsets.navigationBars)
-      .padding(horizontal = 12.dp, vertical = 6.dp),
+      .padding(horizontal = 12.dp, vertical = 8.dp),
     contentAlignment = Alignment.BottomCenter
   ) {
     Surface(
       modifier = Modifier
         .fillMaxWidth()
-        .height(64.dp)
+        .height(68.dp)
         .shadow(
-          elevation = 14.dp,
+          elevation = if (c.isDark) 18.dp else 14.dp,
           shape = RoundedCornerShape(24.dp),
-          ambientColor = Color(0x1F171928),
-          spotColor = Color(0x1F171928)
+          ambientColor = c.shadowColor,
+          spotColor = c.shadowColor
         ),
       shape = RoundedCornerShape(24.dp),
-      color = CardSurface,
-      border = BorderStroke(1.dp, CardBorder)
+      color = c.cardSurface,
+      border = BorderStroke(1.dp, c.cardBorder)
     ) {
       Row(
         modifier = Modifier
           .fillMaxWidth()
           .padding(horizontal = 6.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
       ) {
         BottomNavItem(
@@ -412,8 +408,8 @@ fun FloatingBottomNavigationBar(
           onClick = { onNavigateTab(BottomNavTab.INSIGHT) },
           modifier = Modifier.weight(1f)
         )
-        // Center slot reserved for elevated circular + button
-        Spacer(modifier = Modifier.width(64.dp))
+        // Generous center slot reserved for elevated circular + button
+        Spacer(modifier = Modifier.width(68.dp))
         BottomNavItem(
           tab = BottomNavTab.BUDGET,
           selected = currentRoute == BottomNavTab.BUDGET.route,
@@ -429,23 +425,23 @@ fun FloatingBottomNavigationBar(
       }
     }
 
-    // Prominent circular Indigo + action matching approved reference
+    // Prominent circular Indigo + action with clean surface ring
     Box(
       modifier = Modifier
-        .offset(y = (-22).dp)
+        .offset(y = (-24).dp)
         .minimumInteractiveComponentSize()
         .size(56.dp)
         .shadow(
           elevation = 10.dp,
           shape = CircleShape,
-          ambientColor = IndigoPrimary.copy(alpha = 0.45f),
-          spotColor = IndigoPrimary.copy(alpha = 0.45f)
+          ambientColor = c.primary.copy(alpha = 0.45f),
+          spotColor = c.primary.copy(alpha = 0.45f)
         )
         .clip(CircleShape)
         .background(
-          Brush.linearGradient(listOf(IndigoHeroStart, IndigoHeroEnd))
+          Brush.linearGradient(listOf(c.heroStart, c.heroEnd))
         )
-        .border(3.dp, CardSurface, CircleShape)
+        .border(3.dp, c.cardSurface, CircleShape)
         .clickable(onClick = onAddClick)
         .testTag("nav_add_button"),
       contentAlignment = Alignment.Center
@@ -467,12 +463,14 @@ private fun BottomNavItem(
   onClick: () -> Unit,
   modifier: Modifier = Modifier
 ) {
-  val tint = if (selected) IndigoPrimary else InkMuted
+  val c = AppColors
+  val tint = if (selected) c.primary else c.inkMuted
   Column(
     modifier = modifier
-      .height(52.dp)
+      .height(56.dp)
       .clip(RoundedCornerShape(14.dp))
       .clickable(onClick = onClick)
+      .padding(horizontal = 2.dp)
       .testTag(tab.testTag),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.Center
@@ -480,23 +478,26 @@ private fun BottomNavItem(
     Box(
       modifier = Modifier
         .clip(RoundedCornerShape(10.dp))
-        .background(if (selected) IndigoSoftTint else Color.Transparent)
-        .padding(horizontal = 10.dp, vertical = 3.dp)
+        .background(if (selected) c.primarySoftTint else Color.Transparent)
+        .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
       Icon(
         imageVector = tab.icon,
         contentDescription = tab.label,
         tint = tint,
-        modifier = Modifier.size(21.dp)
+        modifier = Modifier.size(20.dp)
       )
     }
-    Spacer(modifier = Modifier.height(2.dp))
+    Spacer(modifier = Modifier.height(3.dp))
     Text(
       text = tab.label,
-      fontSize = 11.sp,
+      fontSize = 10.5.sp,
+      letterSpacing = 0.2.sp,
       fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
       color = tint,
-      maxLines = 1
+      maxLines = 1,
+      softWrap = false,
+      overflow = TextOverflow.Ellipsis
     )
   }
 }
@@ -510,6 +511,7 @@ fun EmptyStatePanel(
   onAction: (() -> Unit)? = null,
   modifier: Modifier = Modifier
 ) {
+  val c = AppColors
   Column(
     modifier = modifier
       .fillMaxWidth()
@@ -518,46 +520,47 @@ fun EmptyStatePanel(
   ) {
     Box(
       modifier = Modifier
-        .size(56.dp)
+        .size(58.dp)
         .clip(CircleShape)
-        .background(IndigoSoftTint),
+        .background(c.primarySoftTint),
       contentAlignment = Alignment.Center
     ) {
       Icon(
         imageVector = icon,
         contentDescription = null,
-        tint = IndigoPrimary,
+        tint = c.primary,
         modifier = Modifier.size(26.dp)
       )
     }
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(14.dp))
     Text(
       text = title,
       style = MaterialTheme.typography.titleMedium,
-      color = InkPrimary,
+      color = c.inkPrimary,
       fontWeight = FontWeight.SemiBold
     )
-    Spacer(modifier = Modifier.height(4.dp))
+    Spacer(modifier = Modifier.height(6.dp))
     Text(
       text = subtitle,
       style = MaterialTheme.typography.bodyMedium,
-      color = InkSecondary
+      color = c.inkSecondary,
+      textAlign = androidx.compose.ui.text.style.TextAlign.Center
     )
     if (actionLabel != null && onAction != null) {
-      Spacer(modifier = Modifier.height(14.dp))
+      Spacer(modifier = Modifier.height(16.dp))
       Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = IndigoPrimary,
+        shape = RoundedCornerShape(14.dp),
+        color = c.primary,
         modifier = Modifier
-          .clip(RoundedCornerShape(12.dp))
+          .clip(RoundedCornerShape(14.dp))
           .clickable(onClick = onAction)
           .testTag("empty_state_action")
       ) {
         Text(
           text = actionLabel,
           style = MaterialTheme.typography.labelLarge,
-          color = Color.White,
-          modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+          color = if (c.isDark) Color(0xFF0E1128) else Color.White,
+          modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
         )
       }
     }

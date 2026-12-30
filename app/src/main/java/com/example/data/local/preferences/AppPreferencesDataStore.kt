@@ -6,8 +6,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.domain.calculation.MoneyUtils
+import com.example.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -20,6 +22,7 @@ class AppPreferencesDataStore(private val context: Context) {
     val KEY_SMS_AUTO_SYNC_ENABLED = booleanPreferencesKey("sms_auto_sync_enabled")
     val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     val KEY_PERMISSION_REQUESTED_ONCE = booleanPreferencesKey("permission_requested_once")
+    val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
   }
 
   val defaultDailyBudgetPaise: Flow<Long> = context.rupeeTrackDataStore.data
@@ -33,6 +36,11 @@ class AppPreferencesDataStore(private val context: Context) {
 
   val permissionRequestedOnce: Flow<Boolean> = context.rupeeTrackDataStore.data
     .map { prefs -> prefs[KEY_PERMISSION_REQUESTED_ONCE] ?: false }
+
+  val themeMode: Flow<ThemeMode> = context.rupeeTrackDataStore.data
+    .map { prefs ->
+      prefs[KEY_THEME_MODE]?.let { raw -> runCatching { ThemeMode.valueOf(raw) }.getOrNull() } ?: ThemeMode.SYSTEM
+    }
 
   suspend fun getDefaultDailyBudgetPaise(): Long = defaultDailyBudgetPaise.first()
 
@@ -52,5 +60,9 @@ class AppPreferencesDataStore(private val context: Context) {
 
   suspend fun setPermissionRequestedOnce(requested: Boolean) {
     context.rupeeTrackDataStore.edit { it[KEY_PERMISSION_REQUESTED_ONCE] = requested }
+  }
+
+  suspend fun setThemeMode(mode: ThemeMode) {
+    context.rupeeTrackDataStore.edit { it[KEY_THEME_MODE] = mode.name }
   }
 }

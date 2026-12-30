@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,14 +50,7 @@ import com.example.presentation.components.CleanCard
 import com.example.presentation.components.EmptyStatePanel
 import com.example.presentation.components.TransactionRowItem
 import com.example.presentation.viewmodel.HistoryFilterState
-import com.example.ui.theme.AppBackground
-import com.example.ui.theme.CardBorder
-import com.example.ui.theme.CardSurface
-import com.example.ui.theme.DividerLight
-import com.example.ui.theme.IndigoPrimary
-import com.example.ui.theme.IndigoSoftTint
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.AppColors
 import kotlinx.coroutines.flow.Flow
 
 @Composable
@@ -69,28 +62,39 @@ fun TransactionHistoryScreen(
   onBack: () -> Unit,
   onTransactionClick: (Long) -> Unit
 ) {
+  val c = AppColors
   val lazyItems = pagedFlow.collectAsLazyPagingItems()
 
   Column(
     modifier = Modifier
       .fillMaxSize()
-      .background(AppBackground)
+      .background(c.background)
       .windowInsetsPadding(WindowInsets.statusBars)
       .testTag("history_screen")
   ) {
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 8.dp, vertical = 8.dp),
+        .padding(horizontal = 8.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
       IconButton(onClick = onBack, modifier = Modifier.testTag("history_back_button")) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = InkPrimary)
+        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = c.inkPrimary)
       }
       Spacer(modifier = Modifier.width(4.dp))
-      Column {
-        Text("Transaction History", style = MaterialTheme.typography.titleLarge, color = InkPrimary, fontWeight = FontWeight.Bold)
-        Text("Paged local records • Indian Bank & Canara Bank", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          "Transaction History",
+          style = MaterialTheme.typography.titleLarge,
+          color = c.inkPrimary,
+          fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+          "Indian Bank & Canara Bank records",
+          style = MaterialTheme.typography.labelSmall,
+          color = c.inkSecondary
+        )
       }
     }
 
@@ -98,21 +102,25 @@ fun TransactionHistoryScreen(
       value = filter.searchQuery,
       onValueChange = { q -> onUpdateFilter { it.copy(searchQuery = q) } },
       placeholder = { Text("Search merchant or UPI ref…") },
-      leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = InkSecondary) },
+      leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = c.inkSecondary) },
       trailingIcon = {
         if (filter.searchQuery.isNotEmpty()) {
           IconButton(onClick = { onUpdateFilter { it.copy(searchQuery = "") } }) {
-            Icon(Icons.Rounded.Clear, contentDescription = "Clear search")
+            Icon(Icons.Rounded.Clear, contentDescription = "Clear search", tint = c.inkSecondary)
           }
         }
       },
       singleLine = true,
       shape = RoundedCornerShape(14.dp),
       colors = OutlinedTextFieldDefaults.colors(
-        unfocusedContainerColor = CardSurface,
-        focusedContainerColor = CardSurface,
-        unfocusedBorderColor = CardBorder,
-        focusedBorderColor = IndigoPrimary
+        focusedTextColor = c.inkPrimary,
+        unfocusedTextColor = c.inkPrimary,
+        focusedPlaceholderColor = c.inkMuted,
+        unfocusedPlaceholderColor = c.inkMuted,
+        unfocusedContainerColor = c.cardSurface,
+        focusedContainerColor = c.cardSurface,
+        unfocusedBorderColor = c.cardBorder,
+        focusedBorderColor = c.primary
       ),
       modifier = Modifier
         .fillMaxWidth()
@@ -120,7 +128,7 @@ fun TransactionHistoryScreen(
         .testTag("history_search_input")
     )
 
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(10.dp))
     // Strict bank order: All -> Indian Bank -> Canara Bank -> Cash / Manual
     LazyRow(
       contentPadding = PaddingValues(horizontal = 16.dp),
@@ -130,16 +138,38 @@ fun TransactionHistoryScreen(
         FilterChip(
           selected = filter.bankType == null,
           onClick = { onUpdateFilter { it.copy(bankType = null) } },
-          label = { Text("All Banks") },
-          colors = FilterChipDefaults.filterChipColors(selectedContainerColor = IndigoPrimary, selectedLabelColor = Color.White)
+          label = { Text("All Banks", maxLines = 1) },
+          colors = FilterChipDefaults.filterChipColors(
+            containerColor = c.cardSurface,
+            labelColor = c.inkSecondary,
+            selectedContainerColor = c.primary,
+            selectedLabelColor = Color.White
+          ),
+          border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = filter.bankType == null,
+            borderColor = c.cardBorder,
+            selectedBorderColor = c.primary
+          )
         )
       }
       items(BankType.ALL_IN_ORDER, key = { it.name }) { bank ->
         FilterChip(
           selected = filter.bankType == bank,
           onClick = { onUpdateFilter { it.copy(bankType = if (it.bankType == bank) null else bank) } },
-          label = { Text(bank.displayName) },
-          colors = FilterChipDefaults.filterChipColors(selectedContainerColor = IndigoPrimary, selectedLabelColor = Color.White),
+          label = { Text(bank.displayName, maxLines = 1) },
+          colors = FilterChipDefaults.filterChipColors(
+            containerColor = c.cardSurface,
+            labelColor = c.inkSecondary,
+            selectedContainerColor = c.primary,
+            selectedLabelColor = Color.White
+          ),
+          border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = filter.bankType == bank,
+            borderColor = c.cardBorder,
+            selectedBorderColor = c.primary
+          ),
           modifier = Modifier.testTag("history_bank_${bank.name.lowercase()}")
         )
       }
@@ -154,8 +184,19 @@ fun TransactionHistoryScreen(
         FilterChip(
           selected = filter.txType == t,
           onClick = { onUpdateFilter { it.copy(txType = if (it.txType == t) null else t) } },
-          label = { Text(t.label) },
-          colors = FilterChipDefaults.filterChipColors(selectedContainerColor = IndigoSoftTint, selectedLabelColor = IndigoPrimary),
+          label = { Text(t.label, maxLines = 1) },
+          colors = FilterChipDefaults.filterChipColors(
+            containerColor = c.cardSurface,
+            labelColor = c.inkSecondary,
+            selectedContainerColor = c.primarySoftTint,
+            selectedLabelColor = c.primary
+          ),
+          border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = filter.txType == t,
+            borderColor = c.cardBorder,
+            selectedBorderColor = c.primaryBorderTint
+          ),
           modifier = Modifier.testTag("history_type_${t.name.lowercase()}")
         )
       }
@@ -163,13 +204,24 @@ fun TransactionHistoryScreen(
         FilterChip(
           selected = filter.categoryId == cat.id,
           onClick = { onUpdateFilter { it.copy(categoryId = if (it.categoryId == cat.id) null else cat.id) } },
-          label = { Text(cat.name) },
-          colors = FilterChipDefaults.filterChipColors(selectedContainerColor = IndigoSoftTint, selectedLabelColor = IndigoPrimary)
+          label = { Text(cat.name, maxLines = 1) },
+          colors = FilterChipDefaults.filterChipColors(
+            containerColor = c.cardSurface,
+            labelColor = c.inkSecondary,
+            selectedContainerColor = c.primarySoftTint,
+            selectedLabelColor = c.primary
+          ),
+          border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = filter.categoryId == cat.id,
+            borderColor = c.cardBorder,
+            selectedBorderColor = c.primaryBorderTint
+          )
         )
       }
     }
 
-    Spacer(modifier = Modifier.height(6.dp))
+    Spacer(modifier = Modifier.height(8.dp))
     val isEmpty = lazyItems.loadState.refresh is LoadState.NotLoading && lazyItems.itemCount == 0
     if (isEmpty) {
       CleanCard(modifier = Modifier.padding(16.dp)) {
@@ -181,8 +233,11 @@ fun TransactionHistoryScreen(
       }
     } else {
       LazyColumn(
-        modifier = Modifier.weight(1f),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+        modifier = Modifier
+          .weight(1f)
+          .windowInsetsPadding(WindowInsets.navigationBars),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
       ) {
         items(
           count = lazyItems.itemCount,
@@ -190,10 +245,7 @@ fun TransactionHistoryScreen(
         ) { index ->
           val item = lazyItems[index]
           if (item != null) {
-            CleanCard(
-              cornerRadius = 16.dp,
-              modifier = Modifier.padding(vertical = 4.dp)
-            ) {
+            CleanCard(cornerRadius = 16.dp) {
               TransactionRowItem(
                 item = item,
                 onClick = { onTransactionClick(item.transaction.id) }
@@ -205,6 +257,3 @@ fun TransactionHistoryScreen(
     }
   }
 }
-
-@Suppress("unused")
-private val unusedDivider = DividerLight

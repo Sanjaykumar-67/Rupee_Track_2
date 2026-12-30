@@ -46,25 +46,18 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.presentation.components.CleanCard
 import com.example.presentation.components.IndigoHeroContainer
-import com.example.ui.theme.AppBackground
-import com.example.ui.theme.IncomeGreen
-import com.example.ui.theme.IndigoPrimary
-import com.example.ui.theme.IndigoSoftTint
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.AppColors
 
-/**
- * Prominent upfront SMS permission disclosure shown before triggering Android runtime permissions.
- */
 @Composable
 fun OnboardingPermissionScreen(
   onEnableSmsSync: () -> Unit,
   onSkipToManual: () -> Unit
 ) {
+  val c = AppColors
   Column(
     modifier = Modifier
       .fillMaxSize()
-      .background(AppBackground)
+      .background(c.background)
   ) {
     IndigoHeroContainer(
       modifier = Modifier
@@ -110,36 +103,40 @@ fun OnboardingPermissionScreen(
       modifier = Modifier
         .weight(1f)
         .verticalScroll(rememberScrollState())
-        .padding(horizontal = 20.dp, vertical = 20.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp)
+        .padding(horizontal = 20.dp, vertical = 22.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
       Text(
         text = "Why SMS access is requested",
         style = MaterialTheme.typography.titleMedium,
-        color = InkPrimary,
+        color = c.inkPrimary,
         fontWeight = FontWeight.Bold
       )
       DisclosureItemCard(
         icon = Icons.Rounded.AccountBalance,
-        tint = IndigoPrimary,
+        tint = c.primary,
+        iconBg = c.primarySoftTint,
         title = "Only supported bank alerts",
         body = "We inspect sender headers for Indian Bank (INDBNK) and Canara Bank (CANBNK) to extract debits, credits, refunds, references, and last reported balances."
       )
       DisclosureItemCard(
         icon = Icons.Rounded.Block,
-        tint = IncomeGreen,
+        tint = c.incomeGreen,
+        iconBg = c.incomeGreenBg,
         title = "OTPs & personal chats ignored",
         body = "Personal messages, OTPs, and promotional offers are filtered out and never saved or displayed as transactions."
       )
       DisclosureItemCard(
         icon = Icons.Rounded.Lock,
-        tint = IndigoPrimary,
+        tint = c.primary,
+        iconBg = c.primarySoftTint,
         title = "100% local on your phone",
         body = "Financial records stay inside your device database. Nothing is uploaded to any external server."
       )
       DisclosureItemCard(
         icon = Icons.Rounded.Sync,
-        tint = IncomeGreen,
+        tint = c.incomeGreen,
+        iconBg = c.incomeGreenBg,
         title = "Historical + live tracking",
         body = "READ_SMS imports past bank alerts with resumable checkpoints; RECEIVE_SMS catches new alerts automatically. You can still use manual tracking if you decline."
       )
@@ -159,12 +156,14 @@ fun OnboardingPermissionScreen(
           .height(54.dp)
           .testTag("onboarding_enable_sms_button"),
         shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary)
+        colors = ButtonDefaults.buttonColors(
+          containerColor = c.primary,
+          contentColor = if (c.isDark) Color(0xFF0E1128) else Color.White
+        )
       ) {
         Text(
           text = "Enable SMS Synchronization",
           style = MaterialTheme.typography.titleMedium,
-          color = Color.White,
           fontWeight = FontWeight.SemiBold
         )
       }
@@ -178,7 +177,7 @@ fun OnboardingPermissionScreen(
         Text(
           text = "Continue Manually (No SMS Access)",
           style = MaterialTheme.typography.labelLarge,
-          color = InkSecondary
+          color = c.inkSecondary
         )
       }
     }
@@ -189,30 +188,31 @@ fun OnboardingPermissionScreen(
 private fun DisclosureItemCard(
   icon: ImageVector,
   tint: Color,
+  iconBg: Color,
   title: String,
   body: String
 ) {
+  val c = AppColors
   CleanCard(cornerRadius = 18.dp) {
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(14.dp),
+        .padding(16.dp),
       verticalAlignment = Alignment.Top
     ) {
       Box(
         modifier = Modifier
-          .size(40.dp)
+          .size(42.dp)
           .clip(CircleShape)
-          .background(if (tint == IncomeGreen) tint.copy(alpha = 0.14f) else IndigoSoftTint),
+          .background(iconBg),
         contentAlignment = Alignment.Center
       ) {
         Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
       }
-      Spacer(modifier = Modifier.width(12.dp))
-      Column(modifier = Modifier.weight(1f)) {
-        Text(text = title, style = MaterialTheme.typography.titleSmall, color = InkPrimary, fontWeight = FontWeight.SemiBold)
-        Spacer(modifier = Modifier.height(3.dp))
-        Text(text = body, style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+      Spacer(modifier = Modifier.width(14.dp))
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(text = title, style = MaterialTheme.typography.titleSmall, color = c.inkPrimary, fontWeight = FontWeight.SemiBold)
+        Text(text = body, style = MaterialTheme.typography.bodyMedium, color = c.inkSecondary)
       }
     }
   }

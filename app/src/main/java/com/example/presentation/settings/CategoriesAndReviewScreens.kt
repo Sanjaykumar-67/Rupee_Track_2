@@ -1,5 +1,6 @@
 package com.example.presentation.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -39,9 +41,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.CategoryEntity
 import com.example.data.local.entity.UnrecognizedAlertEntity
@@ -52,13 +56,7 @@ import com.example.presentation.components.BankIdentityBadge
 import com.example.presentation.components.CategoryIconTile
 import com.example.presentation.components.CleanCard
 import com.example.presentation.components.EmptyStatePanel
-import com.example.ui.theme.AppBackground
-import com.example.ui.theme.ExpenseRed
-import com.example.ui.theme.IncomeGreen
-import com.example.ui.theme.IndigoPrimary
-import com.example.ui.theme.InkMuted
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.AppColors
 
 @Composable
 fun CategoriesScreen(
@@ -67,12 +65,16 @@ fun CategoriesScreen(
   onCategoryClick: (Long) -> Unit,
   onUpdateLimit: (Long, String) -> Unit
 ) {
+  val c = AppColors
   var editing by remember { mutableStateOf<CategoryEntity?>(null) }
 
   editing?.let { cat ->
     var input by remember { mutableStateOf(cat.monthlyLimitPaise?.let { MoneyUtils.paiseToInputString(it) }.orEmpty()) }
     AlertDialog(
       onDismissRequest = { editing = null },
+      containerColor = c.cardSurface,
+      titleContentColor = c.inkPrimary,
+      textContentColor = c.inkSecondary,
       title = { Text("${cat.name} Monthly Limit") },
       text = {
         OutlinedTextField(
@@ -80,7 +82,8 @@ fun CategoriesScreen(
           onValueChange = { input = it.filter { ch -> ch.isDigit() || ch == '.' } },
           label = { Text("Limit in ₹ (blank clears)") },
           singleLine = true,
-          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+          modifier = Modifier.fillMaxWidth()
         )
       },
       confirmButton = {
@@ -89,7 +92,7 @@ fun CategoriesScreen(
             onUpdateLimit(cat.id, input)
             editing = null
           },
-          colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary)
+          colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = Color.White)
         ) { Text("Save") }
       },
       dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } }
@@ -99,24 +102,30 @@ fun CategoriesScreen(
   Column(
     modifier = Modifier
       .fillMaxSize()
-      .background(AppBackground)
+      .background(c.background)
       .windowInsetsPadding(WindowInsets.statusBars)
   ) {
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(8.dp),
+        .padding(horizontal = 8.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
       IconButton(onClick = onBack) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = InkPrimary)
+        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = c.inkPrimary)
       }
-      Text("Categories", style = MaterialTheme.typography.titleLarge, color = InkPrimary, fontWeight = FontWeight.Bold)
+      Spacer(modifier = Modifier.width(4.dp))
+      Text(
+        "Categories",
+        style = MaterialTheme.typography.titleLarge,
+        color = c.inkPrimary,
+        fontWeight = FontWeight.Bold
+      )
     }
 
     LazyColumn(
       contentPadding = PaddingValues(16.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
       modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
     ) {
       items(categories, key = { it.id }) { cat ->
@@ -124,21 +133,31 @@ fun CategoriesScreen(
           Row(
             modifier = Modifier
               .fillMaxWidth()
-              .padding(14.dp),
+              .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
           ) {
-            CategoryIconTile(iconKey = cat.iconKey, colorHex = cat.colorHex, size = 40.dp)
-            Spacer(modifier = Modifier.width(12.dp))
+            CategoryIconTile(iconKey = cat.iconKey, colorHex = cat.colorHex, size = 42.dp)
+            Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-              Text(cat.name, style = MaterialTheme.typography.titleSmall, color = InkPrimary, fontWeight = FontWeight.SemiBold)
+              Text(
+                cat.name,
+                style = MaterialTheme.typography.titleSmall,
+                color = c.inkPrimary,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
+              Spacer(modifier = Modifier.height(2.dp))
               Text(
                 text = cat.monthlyLimitPaise?.let { "Monthly limit: ${MoneyUtils.formatRupeesCompact(it)}" } ?: "No limit set",
                 style = MaterialTheme.typography.labelSmall,
-                color = InkMuted
+                color = c.inkMuted,
+                maxLines = 1
               )
             }
+            Spacer(modifier = Modifier.width(8.dp))
             TextButton(onClick = { editing = cat }) {
-              Text("Limit", color = IndigoPrimary)
+              Text("Limit", color = c.primary, fontWeight = FontWeight.SemiBold)
             }
           }
         }
@@ -154,6 +173,7 @@ fun UnrecognizedAlertsScreen(
   onConfirmAlert: (alertId: Long, type: TransactionType, amountText: String) -> Unit,
   onDismissAlert: (Long) -> Unit
 ) {
+  val c = AppColors
   var confirmingAlert by remember { mutableStateOf<Pair<UnrecognizedAlertEntity, TransactionType>?>(null) }
 
   confirmingAlert?.let { (alert, initialType) ->
@@ -162,17 +182,22 @@ fun UnrecognizedAlertsScreen(
     }
     AlertDialog(
       onDismissRequest = { confirmingAlert = null },
+      containerColor = c.cardSurface,
+      titleContentColor = c.inkPrimary,
+      textContentColor = c.inkSecondary,
       title = { Text("Confirm as ${initialType.label}") },
       text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Text(alert.redactedPreview, style = MaterialTheme.typography.bodySmall, color = InkSecondary)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Text(alert.redactedPreview, style = MaterialTheme.typography.bodySmall, color = c.inkSecondary)
           OutlinedTextField(
             value = amountInput,
             onValueChange = { amountInput = it.filter { ch -> ch.isDigit() || ch == '.' } },
             label = { Text("Exact amount (₹)") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.testTag("review_amount_input")
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("review_amount_input")
           )
         }
       },
@@ -182,7 +207,7 @@ fun UnrecognizedAlertsScreen(
             onConfirmAlert(alert.id, initialType, amountInput)
             confirmingAlert = null
           },
-          colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary),
+          colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = Color.White),
           modifier = Modifier.testTag("review_confirm_save")
         ) { Text("Save") }
       },
@@ -193,22 +218,33 @@ fun UnrecognizedAlertsScreen(
   Column(
     modifier = Modifier
       .fillMaxSize()
-      .background(AppBackground)
+      .background(c.background)
       .windowInsetsPadding(WindowInsets.statusBars)
       .testTag("review_queue_screen")
   ) {
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(8.dp),
+        .padding(horizontal = 8.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
       IconButton(onClick = onBack, modifier = Modifier.testTag("review_back_button")) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = InkPrimary)
+        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = c.inkPrimary)
       }
-      Column {
-        Text("Unrecognised Alerts", style = MaterialTheme.typography.titleLarge, color = InkPrimary, fontWeight = FontWeight.Bold)
-        Text("Zero budget effect until you confirm", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+      Spacer(modifier = Modifier.width(4.dp))
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          "Unrecognised Alerts",
+          style = MaterialTheme.typography.titleLarge,
+          color = c.inkPrimary,
+          fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+          "Zero budget effect until you confirm",
+          style = MaterialTheme.typography.labelSmall,
+          color = c.inkSecondary
+        )
       }
     }
 
@@ -223,35 +259,59 @@ fun UnrecognizedAlertsScreen(
     } else {
       LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
       ) {
         items(alerts, key = { it.id }) { alert ->
           CleanCard {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
               Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
               ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                  modifier = Modifier.weight(1f)
+                ) {
                   BankIdentityBadge(bankType = alert.bankType)
-                  Text(alert.senderId, style = MaterialTheme.typography.labelMedium, color = InkSecondary)
+                  Text(
+                    alert.senderId,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = c.inkSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                  )
                 }
-                Text(DateUtilsLocal.formatShortDate(alert.receivedAtMillis), style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                  DateUtilsLocal.formatShortDate(alert.receivedAtMillis),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = c.inkMuted,
+                  maxLines = 1
+                )
               }
               Text(
                 text = alert.redactedPreview,
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkPrimary
+                color = c.inkPrimary
               )
               if (alert.candidateAmountPaise != null || alert.candidateDirection != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                  Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = IndigoPrimary)
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                  Icon(
+                    Icons.Rounded.WarningAmber,
+                    contentDescription = null,
+                    tint = c.primary,
+                    modifier = Modifier.size(18.dp)
+                  )
                   Text(
                     text = "Detected hint: ${alert.candidateDirection?.label ?: "Unknown"} ${alert.candidateAmountPaise?.let { MoneyUtils.formatRupees(it) }.orEmpty()}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = IndigoPrimary
+                    color = c.primary
                   )
                 }
               }
@@ -262,21 +322,27 @@ fun UnrecognizedAlertsScreen(
               ) {
                 OutlinedButton(
                   onClick = { confirmingAlert = alert to TransactionType.DEBIT },
+                  border = BorderStroke(1.dp, c.expenseRed.copy(alpha = 0.45f)),
+                  contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                   modifier = Modifier.weight(1f)
-                ) { Text("Debit", color = ExpenseRed) }
+                ) { Text("Debit", color = c.expenseRed, maxLines = 1) }
                 OutlinedButton(
                   onClick = { confirmingAlert = alert to TransactionType.CREDIT },
+                  border = BorderStroke(1.dp, c.incomeGreen.copy(alpha = 0.45f)),
+                  contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                   modifier = Modifier.weight(1f)
-                ) { Text("Credit", color = IncomeGreen) }
+                ) { Text("Credit", color = c.incomeGreen, maxLines = 1) }
                 OutlinedButton(
                   onClick = { confirmingAlert = alert to TransactionType.REFUND },
+                  border = BorderStroke(1.dp, c.incomeGreen.copy(alpha = 0.45f)),
+                  contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                   modifier = Modifier.weight(1f)
-                ) { Text("Refund", color = IncomeGreen) }
+                ) { Text("Refund", color = c.incomeGreen, maxLines = 1) }
               }
               TextButton(
                 onClick = { onDismissAlert(alert.id) },
                 modifier = Modifier.align(Alignment.End)
-              ) { Text("Dismiss", color = InkMuted) }
+              ) { Text("Dismiss", color = c.inkMuted) }
             }
           }
         }

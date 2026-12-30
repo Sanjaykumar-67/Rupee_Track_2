@@ -1,10 +1,13 @@
 package com.example.presentation.statistics
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,8 +51,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.domain.calculation.DateUtilsLocal
 import com.example.domain.calculation.MoneyUtils
 import com.example.domain.model.BankType
@@ -59,20 +63,9 @@ import com.example.presentation.components.CategoryDonutChart
 import com.example.presentation.components.CleanCard
 import com.example.presentation.components.SpendingSplineChart
 import com.example.presentation.viewmodel.InsightUiState
-import com.example.ui.theme.AppBackground
-import com.example.ui.theme.CardSurface
-import com.example.ui.theme.ExpenseRed
-import com.example.ui.theme.ExpenseRedBg
-import com.example.ui.theme.IncomeGreen
-import com.example.ui.theme.IncomeGreenBg
-import com.example.ui.theme.IndigoPrimary
-import com.example.ui.theme.IndigoSoftTint
-import com.example.ui.theme.InkMuted
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
-import com.example.ui.theme.SurfaceSubtle
+import com.example.ui.theme.AppColors
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun InsightScreen(
   state: InsightUiState,
@@ -82,6 +75,7 @@ fun InsightScreen(
   onSelectBankFilter: (BankType?) -> Unit,
   onCategoryClick: (Long) -> Unit
 ) {
+  val c = AppColors
   var showDonut by remember { mutableStateOf(false) }
   var showCustomPicker by remember { mutableStateOf(false) }
 
@@ -115,55 +109,57 @@ fun InsightScreen(
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(AppBackground)
+      .background(c.background)
       .windowInsetsPadding(WindowInsets.statusBars)
       .testTag("insight_screen"),
-    contentPadding = PaddingValues(top = 16.dp, bottom = 112.dp, start = 16.dp, end = 16.dp),
-    verticalArrangement = Arrangement.spacedBy(14.dp)
+    contentPadding = PaddingValues(top = 18.dp, bottom = 124.dp, start = 16.dp, end = 16.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp)
   ) {
-    // Clean header matching Screen 2 reference
+    // Clean header with generous breathing room
     item(key = "header") {
-      Row(
+      Column(
         modifier = Modifier
           .fillMaxWidth()
           .padding(horizontal = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(4.dp)
       ) {
         Text(
           text = "Insight",
           style = MaterialTheme.typography.headlineLarge,
-          color = InkPrimary,
+          color = c.inkPrimary,
           fontWeight = FontWeight.Bold
         )
         Text(
-          text = "Spending patterns & goals",
+          text = "Spending patterns, trends & budget adherence",
           style = MaterialTheme.typography.bodySmall,
-          color = InkSecondary
+          color = c.inkSecondary
         )
       }
     }
 
-    // Segmented Month / Quarter / Year tab pill matching Screen 2 reference
+    // Segmented Month / Quarter / Year tab pill
     item(key = "segmented_tabs") {
       Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(999.dp),
-        color = SurfaceSubtle
+        color = c.surfaceSubtle,
+        border = BorderStroke(1.dp, c.cardBorder)
       ) {
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(4.dp)
+            .padding(4.dp),
+          horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
           InsightTab.entries.forEach { tab ->
             val active = state.activeTab == tab
             Box(
               modifier = Modifier
                 .weight(1f)
-                .height(40.dp)
+                .minimumInteractiveComponentSize()
+                .height(42.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(if (active) CardSurface else Color.Transparent)
+                .background(if (active) c.cardSurface else Color.Transparent)
                 .clickable { onSelectTab(tab) }
                 .testTag("insight_tab_${tab.name.lowercase()}"),
               contentAlignment = Alignment.Center
@@ -171,8 +167,9 @@ fun InsightScreen(
               Text(
                 text = tab.label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (active) InkPrimary else InkSecondary,
-                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                color = if (active) c.inkPrimary else c.inkSecondary,
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1
               )
             }
           }
@@ -182,7 +179,7 @@ fun InsightScreen(
 
     // Range chips + strict bank filter order (All -> Indian Bank -> Canara Bank)
     item(key = "filters") {
-      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           items(TimeRangeFilter.entries, key = { it.name }) { rf ->
             FilterChip(
@@ -190,10 +187,18 @@ fun InsightScreen(
               onClick = {
                 if (rf == TimeRangeFilter.CUSTOM) showCustomPicker = true else onSelectRange(rf)
               },
-              label = { Text(rf.label) },
+              label = { Text(rf.label, maxLines = 1) },
               colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = IndigoSoftTint,
-                selectedLabelColor = IndigoPrimary
+                containerColor = c.cardSurface,
+                labelColor = c.inkSecondary,
+                selectedContainerColor = c.primarySoftTint,
+                selectedLabelColor = c.primary
+              ),
+              border = FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = state.rangeFilter == rf,
+                borderColor = c.cardBorder,
+                selectedBorderColor = c.primaryBorderTint
               ),
               modifier = Modifier.testTag("insight_range_${rf.name.lowercase()}")
             )
@@ -204,10 +209,18 @@ fun InsightScreen(
             FilterChip(
               selected = state.selectedBankFilter == null,
               onClick = { onSelectBankFilter(null) },
-              label = { Text("All Banks") },
+              label = { Text("All Banks", maxLines = 1) },
               colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = IndigoPrimary,
+                containerColor = c.cardSurface,
+                labelColor = c.inkSecondary,
+                selectedContainerColor = c.primary,
                 selectedLabelColor = Color.White
+              ),
+              border = FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = state.selectedBankFilter == null,
+                borderColor = c.cardBorder,
+                selectedBorderColor = c.primary
               )
             )
           }
@@ -215,10 +228,18 @@ fun InsightScreen(
             FilterChip(
               selected = state.selectedBankFilter == bank,
               onClick = { onSelectBankFilter(bank) },
-              label = { Text(bank.displayName) },
+              label = { Text(bank.displayName, maxLines = 1) },
               colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = IndigoPrimary,
+                containerColor = c.cardSurface,
+                labelColor = c.inkSecondary,
+                selectedContainerColor = c.primary,
                 selectedLabelColor = Color.White
+              ),
+              border = FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = state.selectedBankFilter == bank,
+                borderColor = c.cardBorder,
+                selectedBorderColor = c.primary
               ),
               modifier = Modifier.testTag("insight_bank_${bank.name.lowercase()}")
             )
@@ -230,66 +251,77 @@ fun InsightScreen(
     // Primary spending + comparative income/expense spline chart
     item(key = "trend_card") {
       CleanCard {
-        Column(modifier = Modifier.padding(16.dp)) {
-          Row(
+        Column(modifier = Modifier.padding(18.dp)) {
+          FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+            verticalArrangement = Arrangement.spacedBy(8.dp)
           ) {
             Column {
               Text(
                 text = MoneyUtils.formatRupees(state.summary.netSpendPaise),
                 style = MaterialTheme.typography.displayMedium,
-                color = InkPrimary,
+                color = c.inkPrimary,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.testTag("insight_total_value")
               )
+              Spacer(modifier = Modifier.height(2.dp))
               Text(
                 text = "${state.rangeLabel} net spending",
                 style = MaterialTheme.typography.bodySmall,
-                color = InkSecondary
+                color = c.inkSecondary
               )
             }
             state.percentDeltaVsPrevious?.let { delta ->
               val isUp = delta > 0
               Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = if (isUp) ExpenseRedBg else IncomeGreenBg
+                color = if (isUp) c.expenseRedBg else c.incomeGreenBg
               ) {
                 Text(
                   text = "${if (isUp) "+" else ""}$delta% vs prev",
                   style = MaterialTheme.typography.labelMedium,
-                  color = if (isUp) ExpenseRed else IncomeGreen,
+                  color = if (isUp) c.expenseRed else c.incomeGreen,
                   fontWeight = FontWeight.SemiBold,
-                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                  maxLines = 1,
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
               }
             }
           }
 
-          Spacer(modifier = Modifier.height(10.dp))
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+          Spacer(modifier = Modifier.height(14.dp))
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
           ) {
-            LegendDot(color = IndigoPrimary, label = "Expense ${MoneyUtils.formatRupeesCompact(state.summary.totalExpensePaise)}")
-            LegendDot(color = IncomeGreen, label = "Income ${MoneyUtils.formatRupeesCompact(state.summary.totalIncomePaise)}")
-            LegendDot(color = Color(0xFF0EA5A4), label = "Refunds ${MoneyUtils.formatRupeesCompact(state.summary.totalRefundPaise)}")
+            LegendDot(
+              color = c.primary,
+              label = "Expense ${MoneyUtils.formatRupeesCompact(state.summary.totalExpensePaise)}"
+            )
+            LegendDot(
+              color = c.incomeGreen,
+              label = "Income ${MoneyUtils.formatRupeesCompact(state.summary.totalIncomePaise)}"
+            )
+            LegendDot(
+              color = c.canaraBankCyan,
+              label = "Refunds ${MoneyUtils.formatRupeesCompact(state.summary.totalRefundPaise)}"
+            )
           }
-          Spacer(modifier = Modifier.height(12.dp))
+          Spacer(modifier = Modifier.height(14.dp))
           SpendingSplineChart(
             points = state.trendPoints,
             showIncomeSeries = true,
-            heightDp = 156
+            heightDp = 160
           )
         }
       }
     }
 
-    // Category Breakdown (Toggleable Horizontal Bars matching Screen 2 + Interactive Donut)
+    // Category Breakdown (Toggleable Horizontal Bars + Interactive Donut)
     item(key = "category_breakdown") {
       CleanCard {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(18.dp)) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -298,39 +330,55 @@ fun InsightScreen(
             Text(
               text = "Category Breakdown",
               style = MaterialTheme.typography.titleMedium,
-              color = InkPrimary,
-              fontWeight = FontWeight.Bold
+              color = c.inkPrimary,
+              fontWeight = FontWeight.Bold,
+              modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.width(10.dp))
             Surface(
-              shape = RoundedCornerShape(10.dp),
-              color = SurfaceSubtle
+              shape = RoundedCornerShape(12.dp),
+              color = c.surfaceSubtle
             ) {
               Row(modifier = Modifier.padding(2.dp)) {
                 Box(
                   modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (!showDonut) CardSurface else Color.Transparent)
+                    .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (!showDonut) c.cardSurface else Color.Transparent)
                     .clickable { showDonut = false }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                    .testTag("toggle_bars_view")
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .testTag("toggle_bars_view"),
+                  contentAlignment = Alignment.Center
                 ) {
-                  Icon(Icons.Rounded.FormatListBulleted, contentDescription = "Bar view", tint = if (!showDonut) IndigoPrimary else InkMuted, modifier = Modifier.size(18.dp))
+                  Icon(
+                    Icons.Rounded.FormatListBulleted,
+                    contentDescription = "Bar view",
+                    tint = if (!showDonut) c.primary else c.inkMuted,
+                    modifier = Modifier.size(18.dp)
+                  )
                 }
                 Box(
                   modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (showDonut) CardSurface else Color.Transparent)
+                    .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (showDonut) c.cardSurface else Color.Transparent)
                     .clickable { showDonut = true }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                    .testTag("toggle_donut_view")
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .testTag("toggle_donut_view"),
+                  contentAlignment = Alignment.Center
                 ) {
-                  Icon(Icons.Rounded.DonutLarge, contentDescription = "Donut view", tint = if (showDonut) IndigoPrimary else InkMuted, modifier = Modifier.size(18.dp))
+                  Icon(
+                    Icons.Rounded.DonutLarge,
+                    contentDescription = "Donut view",
+                    tint = if (showDonut) c.primary else c.inkMuted,
+                    modifier = Modifier.size(18.dp)
+                  )
                 }
               }
             }
           }
 
-          Spacer(modifier = Modifier.height(14.dp))
+          Spacer(modifier = Modifier.height(16.dp))
           if (showDonut) {
             CategoryDonutChart(
               items = state.categoryBreakdown,
@@ -347,14 +395,17 @@ fun InsightScreen(
       }
     }
 
-    // Budget Goals & Summary Card (matching Screen 2 bottom card)
+    // Budget Goals & Summary Card
     item(key = "adherence_card") {
       CleanCard {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+          modifier = Modifier.padding(18.dp),
+          verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
           Text(
             text = "Budget Adherence & Summary",
             style = MaterialTheme.typography.titleMedium,
-            color = InkPrimary,
+            color = c.inkPrimary,
             fontWeight = FontWeight.Bold
           )
           val ratio = if (state.budgetAdherenceTotalDays > 0) {
@@ -362,14 +413,22 @@ fun InsightScreen(
           } else 0f
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
           ) {
-            Text("Days within daily budget", style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+            Text(
+              "Days within daily budget",
+              style = MaterialTheme.typography.bodyMedium,
+              color = c.inkSecondary,
+              modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
               "${state.budgetAdherenceDaysWithin} / ${state.budgetAdherenceTotalDays} days",
               style = MaterialTheme.typography.titleSmall,
-              color = IncomeGreen,
-              fontWeight = FontWeight.Bold
+              color = c.incomeGreen,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1
             )
           }
           LinearProgressIndicator(
@@ -378,16 +437,29 @@ fun InsightScreen(
               .fillMaxWidth()
               .height(8.dp)
               .clip(RoundedCornerShape(999.dp)),
-            color = IncomeGreen,
-            trackColor = SurfaceSubtle
+            color = c.incomeGreen,
+            trackColor = c.surfaceSubtle
           )
+          Spacer(modifier = Modifier.height(2.dp))
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
           ) {
-            SummarySmall("Avg Daily", MoneyUtils.formatRupeesCompact(state.summary.dailyAverageExpensePaise))
-            SummarySmall("Largest Cat.", state.categoryBreakdown.firstOrNull()?.name ?: "—")
-            SummarySmall("Refunds", MoneyUtils.formatRupeesCompact(state.summary.totalRefundPaise))
+            SummarySmall(
+              label = "Avg Daily",
+              value = MoneyUtils.formatRupeesCompact(state.summary.dailyAverageExpensePaise),
+              modifier = Modifier.weight(1f)
+            )
+            SummarySmall(
+              label = "Top Category",
+              value = state.categoryBreakdown.firstOrNull()?.name ?: "—",
+              modifier = Modifier.weight(1f)
+            )
+            SummarySmall(
+              label = "Refunds",
+              value = MoneyUtils.formatRupeesCompact(state.summary.totalRefundPaise),
+              modifier = Modifier.weight(1f)
+            )
           }
         }
       }
@@ -397,22 +469,48 @@ fun InsightScreen(
 
 @Composable
 private fun LegendDot(color: Color, label: String) {
+  val c = AppColors
   Row(verticalAlignment = Alignment.CenterVertically) {
     Box(
       modifier = Modifier
-        .size(8.dp)
+        .size(9.dp)
         .clip(RoundedCornerShape(999.dp))
         .background(color)
     )
-    Spacer(modifier = Modifier.width(5.dp))
-    Text(text = label, fontSize = 11.sp, color = InkSecondary, fontWeight = FontWeight.Medium)
+    Spacer(modifier = Modifier.width(6.dp))
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelSmall,
+      color = c.inkSecondary,
+      fontWeight = FontWeight.Medium,
+      maxLines = 1
+    )
   }
 }
 
 @Composable
-private fun SummarySmall(label: String, value: String) {
-  Column {
-    Text(label, style = MaterialTheme.typography.labelSmall, color = InkMuted)
-    Text(value, style = MaterialTheme.typography.titleSmall, color = InkPrimary, fontWeight = FontWeight.Bold)
+private fun SummarySmall(
+  label: String,
+  value: String,
+  modifier: Modifier = Modifier
+) {
+  val c = AppColors
+  Column(modifier = modifier) {
+    Text(
+      label,
+      style = MaterialTheme.typography.labelSmall,
+      color = c.inkMuted,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis
+    )
+    Spacer(modifier = Modifier.height(2.dp))
+    Text(
+      value,
+      style = MaterialTheme.typography.titleSmall,
+      color = c.inkPrimary,
+      fontWeight = FontWeight.Bold,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis
+    )
   }
 }

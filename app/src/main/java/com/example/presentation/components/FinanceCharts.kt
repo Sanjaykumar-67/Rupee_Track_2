@@ -7,6 +7,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,24 +36,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.calculation.MoneyUtils
 import com.example.domain.model.CategoryBreakdownItem
 import com.example.domain.model.TrendPoint
-import com.example.ui.theme.IncomeGreen
-import com.example.ui.theme.IndigoPrimary
-import com.example.ui.theme.InkMuted
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
-import com.example.ui.theme.SurfaceSubtle
+import com.example.ui.theme.AppColors
 import com.example.ui.theme.parseHexColor
 import kotlin.math.abs
 
-/**
- * Smooth cubic-bezier spline line chart modeled after the approved Light Indigo reference.
- * Supports optional secondary income series and tap tooltip selection.
- */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpendingSplineChart(
   points: List<TrendPoint>,
@@ -59,6 +54,7 @@ fun SpendingSplineChart(
   heightDp: Int = 148,
   modifier: Modifier = Modifier
 ) {
+  val c = AppColors
   if (points.isEmpty()) {
     Box(
       modifier = modifier
@@ -69,7 +65,7 @@ fun SpendingSplineChart(
       Text(
         text = "No spending trend data yet",
         style = MaterialTheme.typography.bodyMedium,
-        color = InkMuted
+        color = c.inkMuted
       )
     }
     return
@@ -85,19 +81,19 @@ fun SpendingSplineChart(
   Column(modifier = modifier.fillMaxWidth()) {
     selectedIndex?.let { idx ->
       points.getOrNull(idx)?.let { p ->
-        Row(
+        FlowRow(
           modifier = Modifier
-            .padding(bottom = 6.dp)
+            .padding(bottom = 8.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(SurfaceSubtle)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-          verticalAlignment = Alignment.CenterVertically
+            .background(c.surfaceSubtle)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-          Text(text = p.label, style = MaterialTheme.typography.labelMedium, color = InkPrimary, fontWeight = FontWeight.SemiBold)
-          Text(text = "Exp ${MoneyUtils.formatRupeesCompact(p.expensePaise)}", style = MaterialTheme.typography.labelMedium, color = IndigoPrimary)
+          Text(text = p.label, style = MaterialTheme.typography.labelMedium, color = c.inkPrimary, fontWeight = FontWeight.SemiBold)
+          Text(text = "Exp ${MoneyUtils.formatRupeesCompact(p.expensePaise)}", style = MaterialTheme.typography.labelMedium, color = c.primary)
           if (showIncomeSeries) {
-            Text(text = "Inc ${MoneyUtils.formatRupeesCompact(p.incomePaise)}", style = MaterialTheme.typography.labelMedium, color = IncomeGreen)
+            Text(text = "Inc ${MoneyUtils.formatRupeesCompact(p.incomePaise)}", style = MaterialTheme.typography.labelMedium, color = c.incomeGreen)
           }
         }
       }
@@ -124,11 +120,10 @@ fun SpendingSplineChart(
       val usableHeight = (size.height - padTop - padBottom).coerceAtLeast(1f)
       val count = points.size
 
-      // Subtle horizontal baseline guides
       for (i in 0..2) {
         val gy = padTop + (usableHeight * i / 2f)
         drawLine(
-          color = Color(0xFFECEEF5),
+          color = c.chartGridLine,
           start = Offset(0f, gy),
           end = Offset(size.width, gy),
           strokeWidth = 1.dp.toPx()
@@ -170,14 +165,14 @@ fun SpendingSplineChart(
         drawPath(
           path = incFill,
           brush = Brush.verticalGradient(
-            colors = listOf(IncomeGreen.copy(alpha = 0.16f), Color.Transparent),
+            colors = listOf(c.incomeGreen.copy(alpha = 0.18f), Color.Transparent),
             startY = padTop,
             endY = size.height
           )
         )
         drawPath(
           path = incLine,
-          color = IncomeGreen,
+          color = c.incomeGreen,
           style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
         )
       }
@@ -186,39 +181,38 @@ fun SpendingSplineChart(
       drawPath(
         path = expFill,
         brush = Brush.verticalGradient(
-          colors = listOf(IndigoPrimary.copy(alpha = 0.22f), Color.Transparent),
+          colors = listOf(c.primary.copy(alpha = 0.24f), Color.Transparent),
           startY = padTop,
           endY = size.height
         )
       )
       drawPath(
         path = expLine,
-        color = IndigoPrimary,
+        color = c.primary,
         style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
       )
 
-      // Highlight selected or latest point
       val activeIdx = selectedIndex ?: points.lastIndex
       val activeX = xFor(activeIdx)
       val activeY = yFor(points[activeIdx].expensePaise)
       if (selectedIndex != null) {
         drawLine(
-          color = IndigoPrimary.copy(alpha = 0.28f),
+          color = c.primary.copy(alpha = 0.3f),
           start = Offset(activeX, padTop),
           end = Offset(activeX, size.height - padBottom),
           strokeWidth = 1.dp.toPx()
         )
       }
-      drawCircle(color = Color.White, radius = 6.dp.toPx(), center = Offset(activeX, activeY))
-      drawCircle(color = IndigoPrimary, radius = 4.dp.toPx(), center = Offset(activeX, activeY))
+      drawCircle(color = c.cardSurface, radius = 6.dp.toPx(), center = Offset(activeX, activeY))
+      drawCircle(color = c.primary, radius = 4.dp.toPx(), center = Offset(activeX, activeY))
     }
 
-    Spacer(modifier = Modifier.height(6.dp))
+    Spacer(modifier = Modifier.height(8.dp))
     val labelIndices = remember(points) {
-      if (points.size <= 5) points.indices.toList()
+      if (points.size <= 4) points.indices.toList()
       else {
-        val step = (points.size - 1) / 4f
-        (0..4).map { (it * step).toInt().coerceIn(0, points.lastIndex) }.distinct()
+        val step = (points.size - 1) / 3f
+        (0..3).map { (it * step).toInt().coerceIn(0, points.lastIndex) }.distinct()
       }
     }
     Row(
@@ -229,17 +223,16 @@ fun SpendingSplineChart(
         Text(
           text = points[idx].label,
           fontSize = 11.sp,
-          color = if (selectedIndex == idx) IndigoPrimary else InkMuted,
-          fontWeight = if (selectedIndex == idx) FontWeight.SemiBold else FontWeight.Normal
+          letterSpacing = 0.2.sp,
+          color = if (selectedIndex == idx) c.primary else c.inkMuted,
+          fontWeight = if (selectedIndex == idx) FontWeight.SemiBold else FontWeight.Normal,
+          maxLines = 1
         )
       }
     }
   }
 }
 
-/**
- * Interactive Category Donut Chart displaying exact database totals and percentages.
- */
 @Composable
 fun CategoryDonutChart(
   items: List<CategoryBreakdownItem>,
@@ -247,6 +240,7 @@ fun CategoryDonutChart(
   onCategoryClick: (CategoryBreakdownItem) -> Unit,
   modifier: Modifier = Modifier
 ) {
+  val c = AppColors
   if (items.isEmpty() || totalExpensePaise <= 0L) {
     Box(
       modifier = modifier
@@ -257,7 +251,7 @@ fun CategoryDonutChart(
       Text(
         text = "No expense categories recorded yet",
         style = MaterialTheme.typography.bodyMedium,
-        color = InkMuted
+        color = c.inkMuted
       )
     }
     return
@@ -265,10 +259,10 @@ fun CategoryDonutChart(
 
   Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
     Box(
-      modifier = Modifier.size(196.dp),
+      modifier = Modifier.size(204.dp),
       contentAlignment = Alignment.Center
     ) {
-      Canvas(modifier = Modifier.size(190.dp)) {
+      Canvas(modifier = Modifier.size(196.dp)) {
         val strokeWidth = 26.dp.toPx()
         val inset = strokeWidth / 2f
         val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
@@ -293,18 +287,19 @@ fun CategoryDonutChart(
         Text(
           text = "Total Spent",
           style = MaterialTheme.typography.labelMedium,
-          color = InkSecondary
+          color = c.inkSecondary
         )
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
           text = MoneyUtils.formatRupeesCompact(totalExpensePaise),
           style = MaterialTheme.typography.headlineMedium,
-          color = InkPrimary,
+          color = c.inkPrimary,
           fontWeight = FontWeight.Bold
         )
       }
     }
 
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(18.dp))
     CategoryBreakdownBars(
       items = items,
       onCategoryClick = onCategoryClick
@@ -313,7 +308,8 @@ fun CategoryDonutChart(
 }
 
 /**
- * Horizontal colored category breakdown list directly matching Screen 2 of the approved reference.
+ * Stacked Category Breakdown Bars: Icon + Category + Count/% on left, bold Amount on right,
+ * full-width rounded bar below — completely eliminates label clipping and crowding.
  */
 @Composable
 fun CategoryBreakdownBars(
@@ -321,11 +317,12 @@ fun CategoryBreakdownBars(
   onCategoryClick: (CategoryBreakdownItem) -> Unit,
   modifier: Modifier = Modifier
 ) {
+  val c = AppColors
   if (items.isEmpty()) {
     Text(
       text = "No expense categories recorded for this period.",
       style = MaterialTheme.typography.bodyMedium,
-      color = InkMuted,
+      color = c.inkMuted,
       modifier = modifier.padding(vertical = 12.dp)
     )
     return
@@ -333,7 +330,7 @@ fun CategoryBreakdownBars(
   val maxPaise = (items.maxOfOrNull { it.spentPaise } ?: 1L).coerceAtLeast(1L)
   Column(
     modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(12.dp)
+    verticalArrangement = Arrangement.spacedBy(14.dp)
   ) {
     items.forEach { item ->
       val barColor = parseHexColor(item.colorHex)
@@ -341,7 +338,7 @@ fun CategoryBreakdownBars(
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .clip(RoundedCornerShape(12.dp))
+          .clip(RoundedCornerShape(14.dp))
           .clickable { onCategoryClick(item) }
           .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -349,49 +346,61 @@ fun CategoryBreakdownBars(
         CategoryIconTile(
           iconKey = item.iconKey,
           colorHex = item.colorHex,
-          size = 34.dp
+          size = 40.dp
         )
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.width(86.dp)) {
-          Text(
-            text = item.name,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = InkPrimary,
-            maxLines = 1
-          )
-          Text(
-            text = "${item.transactionCount} txn • ${String.format(java.util.Locale.US, "%.0f%%", item.percentage)}",
-            fontSize = 10.sp,
-            color = InkMuted,
-            maxLines = 1
-          )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Box(
-          modifier = Modifier
-            .weight(1f)
-            .height(7.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(SurfaceSubtle)
-        ) {
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Row(
+              modifier = Modifier.weight(1f),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              Text(
+                text = item.name,
+                style = MaterialTheme.typography.titleSmall,
+                color = c.inkPrimary,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+              )
+              Text(
+                text = "${item.transactionCount} txn • ${String.format(java.util.Locale.US, "%.0f%%", item.percentage)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = c.inkMuted,
+                softWrap = false
+              )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+              text = MoneyUtils.formatRupeesCompact(item.spentPaise),
+              style = MaterialTheme.typography.titleSmall,
+              color = c.inkPrimary,
+              fontWeight = FontWeight.Bold,
+              softWrap = false
+            )
+          }
           Box(
             modifier = Modifier
-              .fillMaxWidth(fraction)
-              .height(7.dp)
+              .fillMaxWidth()
+              .height(8.dp)
               .clip(RoundedCornerShape(999.dp))
-              .background(barColor)
-          )
+              .background(c.surfaceSubtle)
+          ) {
+            Box(
+              modifier = Modifier
+                .fillMaxWidth(fraction)
+                .height(8.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(barColor)
+            )
+          }
         }
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(
-          text = MoneyUtils.formatRupeesCompact(item.spentPaise),
-          style = MaterialTheme.typography.labelLarge,
-          color = InkPrimary,
-          fontWeight = FontWeight.SemiBold,
-          modifier = Modifier.width(62.dp),
-          textAlign = androidx.compose.ui.text.style.TextAlign.End
-        )
       }
     }
   }

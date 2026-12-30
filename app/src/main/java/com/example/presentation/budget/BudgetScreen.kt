@@ -1,10 +1,10 @@
 package com.example.presentation.budget
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.CategoryEntity
 import com.example.domain.calculation.DateUtilsLocal
@@ -52,24 +54,17 @@ import com.example.domain.calculation.MoneyUtils
 import com.example.presentation.components.CategoryIconTile
 import com.example.presentation.components.CleanCard
 import com.example.presentation.viewmodel.BudgetUiState
-import com.example.ui.theme.AppBackground
-import com.example.ui.theme.ExpenseRed
-import com.example.ui.theme.ExpenseRedBg
-import com.example.ui.theme.IncomeGreen
-import com.example.ui.theme.IncomeGreenBg
-import com.example.ui.theme.IndigoPrimary
-import com.example.ui.theme.InkMuted
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
-import com.example.ui.theme.SurfaceSubtle
+import com.example.ui.theme.AppColors
 import com.example.ui.theme.parseHexColor
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BudgetScreen(
   state: BudgetUiState,
   onUpdateDefaultBudget: (String) -> Unit,
   onUpdateCategoryLimit: (Long, String) -> Unit
 ) {
+  val c = AppColors
   var showEditDailyDialog by remember { mutableStateOf(false) }
   var editingCategory by remember { mutableStateOf<CategoryEntity?>(null) }
 
@@ -77,13 +72,16 @@ fun BudgetScreen(
     var input by remember { mutableStateOf(MoneyUtils.paiseToInputString(state.defaultDailyBudgetPaise)) }
     AlertDialog(
       onDismissRequest = { showEditDailyDialog = false },
+      containerColor = c.cardSurface,
+      titleContentColor = c.inkPrimary,
+      textContentColor = c.inkSecondary,
       title = { Text("Edit Daily Budget") },
       text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
           Text(
             text = "Updates today and future days while preserving historical daily budgets.",
             style = MaterialTheme.typography.bodySmall,
-            color = InkSecondary
+            color = c.inkSecondary
           )
           OutlinedTextField(
             value = input,
@@ -91,7 +89,9 @@ fun BudgetScreen(
             label = { Text("Daily limit (₹)") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.testTag("edit_daily_budget_input")
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("edit_daily_budget_input")
           )
         }
       },
@@ -101,7 +101,7 @@ fun BudgetScreen(
             onUpdateDefaultBudget(input)
             showEditDailyDialog = false
           },
-          colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary),
+          colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = Color.White),
           modifier = Modifier.testTag("confirm_daily_budget_button")
         ) { Text("Save") }
       },
@@ -115,6 +115,9 @@ fun BudgetScreen(
     var input by remember { mutableStateOf(cat.monthlyLimitPaise?.let { MoneyUtils.paiseToInputString(it) }.orEmpty()) }
     AlertDialog(
       onDismissRequest = { editingCategory = null },
+      containerColor = c.cardSurface,
+      titleContentColor = c.inkPrimary,
+      textContentColor = c.inkSecondary,
       title = { Text("${cat.name} Monthly Goal") },
       text = {
         OutlinedTextField(
@@ -122,7 +125,8 @@ fun BudgetScreen(
           onValueChange = { input = it.filter { ch -> ch.isDigit() || ch == '.' } },
           label = { Text("Monthly limit (₹, blank clears)") },
           singleLine = true,
-          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+          modifier = Modifier.fillMaxWidth()
         )
       },
       confirmButton = {
@@ -131,7 +135,7 @@ fun BudgetScreen(
             onUpdateCategoryLimit(cat.id, input)
             editingCategory = null
           },
-          colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary)
+          colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = Color.White)
         ) { Text("Save") }
       },
       dismissButton = {
@@ -143,11 +147,11 @@ fun BudgetScreen(
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(AppBackground)
+      .background(c.background)
       .windowInsetsPadding(WindowInsets.statusBars)
       .testTag("budget_screen"),
-    contentPadding = PaddingValues(top = 16.dp, bottom = 112.dp, start = 16.dp, end = 16.dp),
-    verticalArrangement = Arrangement.spacedBy(14.dp)
+    contentPadding = PaddingValues(top = 18.dp, bottom = 124.dp, start = 16.dp, end = 16.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp)
   ) {
     item(key = "header") {
       Row(
@@ -155,47 +159,67 @@ fun BudgetScreen(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Column {
-          Text("Budget", style = MaterialTheme.typography.headlineLarge, color = InkPrimary, fontWeight = FontWeight.Bold)
-          Text("Default daily limit & refund-adjusted tracking", style = MaterialTheme.typography.bodySmall, color = InkSecondary)
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            "Budget",
+            style = MaterialTheme.typography.headlineLarge,
+            color = c.inkPrimary,
+            fontWeight = FontWeight.Bold
+          )
+          Spacer(modifier = Modifier.height(2.dp))
+          Text(
+            "Daily limit & refund-adjusted tracking",
+            style = MaterialTheme.typography.bodySmall,
+            color = c.inkSecondary
+          )
         }
+        Spacer(modifier = Modifier.width(8.dp))
         IconButton(
           onClick = { showEditDailyDialog = true },
           modifier = Modifier.testTag("budget_edit_button")
         ) {
-          Icon(Icons.Rounded.Edit, contentDescription = "Edit daily budget", tint = IndigoPrimary)
+          Icon(Icons.Rounded.Edit, contentDescription = "Edit daily budget", tint = c.primary)
         }
       }
     }
 
-    // Today's exact formula card
+    // Today's exact formula card with airy 2x2 grid
     item(key = "today_card") {
       val b = state.todayBreakdown
       CleanCard {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          Row(
+        Column(
+          modifier = Modifier.padding(18.dp),
+          verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+          FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(8.dp)
           ) {
             Column {
-              Text("Daily Budget Target", style = MaterialTheme.typography.bodySmall, color = InkSecondary)
+              Text(
+                "Daily Budget Target",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.inkSecondary
+              )
+              Spacer(modifier = Modifier.height(2.dp))
               Text(
                 MoneyUtils.formatRupees(state.defaultDailyBudgetPaise),
                 style = MaterialTheme.typography.displayMedium,
-                color = IndigoPrimary,
+                color = c.primary,
                 fontWeight = FontWeight.Bold
               )
             }
             Surface(
               shape = RoundedCornerShape(999.dp),
-              color = if (b.isOverBudget) ExpenseRedBg else IncomeGreenBg
+              color = if (b.isOverBudget) c.expenseRedBg else c.incomeGreenBg
             ) {
               Text(
                 text = if (b.isOverBudget) "Over ${MoneyUtils.formatRupees(b.overBudgetPaise)}" else "Within limit",
                 style = MaterialTheme.typography.labelMedium,
-                color = if (b.isOverBudget) ExpenseRed else IncomeGreen,
+                color = if (b.isOverBudget) c.expenseRed else c.incomeGreen,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
               )
             }
@@ -207,27 +231,44 @@ fun BudgetScreen(
               .fillMaxWidth()
               .height(10.dp)
               .clip(RoundedCornerShape(999.dp)),
-            color = if (b.isOverBudget) ExpenseRed else IndigoPrimary,
-            trackColor = SurfaceSubtle
+            color = if (b.isOverBudget) c.expenseRed else c.primary,
+            trackColor = c.surfaceSubtle
           )
 
-          Row(
+          // Airy 2x2 formula grid
+          Column(
             modifier = Modifier
               .fillMaxWidth()
-              .clip(RoundedCornerShape(12.dp))
-              .background(SurfaceSubtle)
-              .padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+              .clip(RoundedCornerShape(14.dp))
+              .background(c.surfaceSubtle)
+              .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
           ) {
-            FormulaStat("Gross", MoneyUtils.formatRupees(b.grossExpensePaise), ExpenseRed)
-            FormulaStat("Refunds", "−${MoneyUtils.formatRupees(b.refundPaise)}", IncomeGreen)
-            FormulaStat("Net", MoneyUtils.formatRupees(b.netSpendPaise), InkPrimary)
-            FormulaStat("Left", MoneyUtils.formatRupees(b.remainingPaise), if (b.isOverBudget) ExpenseRed else IncomeGreen)
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+              FormulaStat("Gross Debits", MoneyUtils.formatRupees(b.grossExpensePaise), c.expenseRed, Modifier.weight(1f))
+              FormulaStat("Refunds", "−${MoneyUtils.formatRupees(b.refundPaise)}", c.incomeGreen, Modifier.weight(1f))
+            }
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+              FormulaStat("Net Spent", MoneyUtils.formatRupees(b.netSpendPaise), c.inkPrimary, Modifier.weight(1f))
+              FormulaStat(
+                "Remaining",
+                MoneyUtils.formatRupees(b.remainingPaise),
+                if (b.isOverBudget) c.expenseRed else c.incomeGreen,
+                Modifier.weight(1f)
+              )
+            }
           }
+
           Text(
             text = "Ordinary credits (salary, friend transfers) do not reduce spending. Only confirmed refunds adjust net daily spend.",
             style = MaterialTheme.typography.labelSmall,
-            color = InkMuted
+            color = c.inkMuted
           )
         }
       }
@@ -239,12 +280,30 @@ fun BudgetScreen(
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
-          horizontalArrangement = Arrangement.SpaceBetween
+            .padding(18.dp),
+          horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-          FormulaStat("Month Budget", MoneyUtils.formatRupeesCompact(state.monthlyBudgetTotalPaise), InkPrimary)
-          FormulaStat("Net Spend", MoneyUtils.formatRupeesCompact(state.monthlyNetSpendPaise), IndigoPrimary)
-          FormulaStat("Over Days", "${state.overBudgetDaysCount}", if (state.overBudgetDaysCount > 0) ExpenseRed else IncomeGreen)
+          FormulaStat(
+            "Month Budget",
+            MoneyUtils.formatRupeesCompact(state.monthlyBudgetTotalPaise),
+            c.inkPrimary,
+            Modifier.weight(1f),
+            align = TextAlign.Center
+          )
+          FormulaStat(
+            "Net Spend",
+            MoneyUtils.formatRupeesCompact(state.monthlyNetSpendPaise),
+            c.primary,
+            Modifier.weight(1f),
+            align = TextAlign.Center
+          )
+          FormulaStat(
+            "Over Days",
+            "${state.overBudgetDaysCount}",
+            if (state.overBudgetDaysCount > 0) c.expenseRed else c.incomeGreen,
+            Modifier.weight(1f),
+            align = TextAlign.Center
+          )
         }
       }
     }
@@ -254,8 +313,9 @@ fun BudgetScreen(
       Text(
         text = "Category Monthly Goals",
         style = MaterialTheme.typography.titleMedium,
-        color = InkPrimary,
-        fontWeight = FontWeight.Bold
+        color = c.inkPrimary,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(top = 4.dp)
       )
     }
 
@@ -270,34 +330,48 @@ fun BudgetScreen(
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(14.dp),
+            .padding(16.dp),
           verticalAlignment = Alignment.CenterVertically
         ) {
-          CategoryIconTile(iconKey = cat.iconKey, colorHex = cat.colorHex, size = 38.dp)
-          Spacer(modifier = Modifier.width(12.dp))
+          CategoryIconTile(iconKey = cat.iconKey, colorHex = cat.colorHex, size = 40.dp)
+          Spacer(modifier = Modifier.width(14.dp))
           Column(modifier = Modifier.weight(1f)) {
             Row(
               modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
             ) {
-              Text(cat.name, style = MaterialTheme.typography.titleSmall, color = InkPrimary, fontWeight = FontWeight.SemiBold)
               Text(
-                text = if (limit != null) "${MoneyUtils.formatRupeesCompact(spent)} / ${MoneyUtils.formatRupeesCompact(limit)}"
-                else "${MoneyUtils.formatRupeesCompact(spent)} • Set goal",
+                cat.name,
+                style = MaterialTheme.typography.titleSmall,
+                color = c.inkPrimary,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+              )
+              Spacer(modifier = Modifier.width(10.dp))
+              Text(
+                text = if (limit != null) {
+                  "${MoneyUtils.formatRupeesCompact(spent)} / ${MoneyUtils.formatRupeesCompact(limit)}"
+                } else {
+                  "${MoneyUtils.formatRupeesCompact(spent)}  •  Set goal"
+                },
                 style = MaterialTheme.typography.labelMedium,
-                color = if (limit != null && spent > limit) ExpenseRed else InkSecondary
+                color = if (limit != null && spent > limit) c.expenseRed else c.inkSecondary,
+                maxLines = 1
               )
             }
             if (limit != null && limit > 0L) {
-              Spacer(modifier = Modifier.height(6.dp))
+              Spacer(modifier = Modifier.height(8.dp))
               LinearProgressIndicator(
                 progress = { (spent.toFloat() / limit.toFloat()).coerceIn(0f, 1f) },
                 modifier = Modifier
                   .fillMaxWidth()
-                  .height(6.dp)
+                  .height(7.dp)
                   .clip(RoundedCornerShape(999.dp)),
-                color = if (spent > limit) ExpenseRed else barColor,
-                trackColor = SurfaceSubtle
+                color = if (spent > limit) c.expenseRed else barColor,
+                trackColor = c.surfaceSubtle
               )
             }
           }
@@ -310,8 +384,9 @@ fun BudgetScreen(
       Text(
         text = "Daily Budget History",
         style = MaterialTheme.typography.titleMedium,
-        color = InkPrimary,
-        fontWeight = FontWeight.Bold
+        color = c.inkPrimary,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(top = 4.dp)
       )
     }
 
@@ -321,35 +396,43 @@ fun BudgetScreen(
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+          verticalAlignment = Alignment.CenterVertically
         ) {
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              text = (if (isToday) "Today • " else "") + DateUtilsLocal.formatEpochDayFull(day.epochDay),
+              text = (if (isToday) "Today  •  " else "") + DateUtilsLocal.formatEpochDayFull(day.epochDay),
               style = MaterialTheme.typography.titleSmall,
-              color = InkPrimary,
-              fontWeight = FontWeight.SemiBold
+              color = c.inkPrimary,
+              fontWeight = FontWeight.SemiBold,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
             )
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
-              text = "Limit ${MoneyUtils.formatRupeesCompact(day.budgetPaise)} • Dr ${MoneyUtils.formatRupeesCompact(day.grossExpensePaise)} • Ref ${MoneyUtils.formatRupeesCompact(day.refundPaise)}",
+              text = "Limit ${MoneyUtils.formatRupeesCompact(day.budgetPaise)}  •  Dr ${MoneyUtils.formatRupeesCompact(day.grossExpensePaise)}  •  Ref ${MoneyUtils.formatRupeesCompact(day.refundPaise)}",
               style = MaterialTheme.typography.labelSmall,
-              color = InkMuted
+              color = c.inkMuted,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis
             )
           }
+          Spacer(modifier = Modifier.width(12.dp))
           Column(horizontalAlignment = Alignment.End) {
             Text(
               text = MoneyUtils.formatRupees(day.netSpendPaise),
               style = MaterialTheme.typography.titleSmall,
-              color = if (day.isOverBudget) ExpenseRed else InkPrimary,
-              fontWeight = FontWeight.Bold
+              color = if (day.isOverBudget) c.expenseRed else c.inkPrimary,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1
             )
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
               text = if (day.isOverBudget) "Over ${MoneyUtils.formatRupeesCompact(day.overBudgetPaise)}"
               else "Left ${MoneyUtils.formatRupeesCompact(day.remainingPaise)}",
               style = MaterialTheme.typography.labelSmall,
-              color = if (day.isOverBudget) ExpenseRed else IncomeGreen
+              color = if (day.isOverBudget) c.expenseRed else c.incomeGreen,
+              maxLines = 1
             )
           }
         }
@@ -359,9 +442,39 @@ fun BudgetScreen(
 }
 
 @Composable
-private fun FormulaStat(label: String, value: String, color: Color) {
-  Column {
-    Text(label, style = MaterialTheme.typography.labelSmall, color = InkMuted)
-    Text(value, style = MaterialTheme.typography.titleSmall, color = color, fontWeight = FontWeight.Bold)
+private fun FormulaStat(
+  label: String,
+  value: String,
+  color: Color,
+  modifier: Modifier = Modifier,
+  align: TextAlign = TextAlign.Start
+) {
+  val c = AppColors
+  Column(
+    modifier = modifier,
+    horizontalAlignment = when (align) {
+      TextAlign.Center -> Alignment.CenterHorizontally
+      TextAlign.End -> Alignment.End
+      else -> Alignment.Start
+    }
+  ) {
+    Text(
+      label,
+      style = MaterialTheme.typography.labelSmall,
+      color = c.inkMuted,
+      textAlign = align,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis
+    )
+    Spacer(modifier = Modifier.height(3.dp))
+    Text(
+      value,
+      style = MaterialTheme.typography.titleSmall,
+      color = color,
+      fontWeight = FontWeight.Bold,
+      textAlign = align,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis
+    )
   }
 }

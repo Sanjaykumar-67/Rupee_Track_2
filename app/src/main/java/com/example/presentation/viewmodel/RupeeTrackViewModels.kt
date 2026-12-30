@@ -137,6 +137,13 @@ class MainViewModel(
   val onboardingCompleted: StateFlow<Boolean> = prefs.onboardingCompleted
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+  val themeMode: StateFlow<com.example.domain.model.ThemeMode> = prefs.themeMode
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.example.domain.model.ThemeMode.SYSTEM)
+
+  fun setThemeMode(mode: com.example.domain.model.ThemeMode) {
+    viewModelScope.launch { prefs.setThemeMode(mode) }
+  }
+
   val smsAutoSyncEnabled: StateFlow<Boolean> = prefs.smsAutoSyncEnabled
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 

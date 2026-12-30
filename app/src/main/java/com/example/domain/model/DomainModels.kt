@@ -11,6 +11,12 @@ enum class BankType(val displayName: String, val shortCode: String, val sortOrde
   }
 }
 
+enum class ThemeMode(val label: String) {
+  SYSTEM("System"),
+  LIGHT("Light"),
+  DARK("Dark")
+}
+
 enum class TransactionType(val label: String, val isIncomeLike: Boolean) {
   DEBIT("Debit", false),
   CREDIT("Credit", true),

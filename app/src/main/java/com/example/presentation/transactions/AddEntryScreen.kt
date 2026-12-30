@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -46,6 +47,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,21 +79,13 @@ import com.example.domain.model.CategoryType
 import com.example.domain.model.TransactionType
 import com.example.presentation.components.IndigoHeroContainer
 import com.example.presentation.components.categoryIconFor
-import com.example.ui.theme.CardBorder
-import com.example.ui.theme.CardSurface
-import com.example.ui.theme.IndigoBorderTint
-import com.example.ui.theme.IndigoPrimary
-import com.example.ui.theme.IndigoSoftTint
-import com.example.ui.theme.InkMuted
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
-import com.example.ui.theme.PlusJakartaSans
-import com.example.ui.theme.SurfaceSubtle
+import com.example.ui.theme.AppColors
+import com.example.ui.theme.OutfitFont
 import com.example.ui.theme.parseHexColor
 
 /**
- * Add Expense / Add Income screen modeled closely on Screen 3 of the approved reference
- * (image_80095c53.png): indigo gradient header + live ₹ amount + rounded white category grid sheet.
+ * Add Expense / Add Income screen: indigo gradient header + live ₹ amount + rounded form sheet
+ * with full Light & Deep Indigo-Slate Dark theme support.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +103,7 @@ fun AddEntryScreen(
     receiptUri: String?
   ) -> Unit
 ) {
+  val c = AppColors
   var isIncome by remember { mutableStateOf(initialIsIncome) }
   var amountText by remember { mutableStateOf("") }
   var selectedBank by remember { mutableStateOf(BankType.INDIAN_BANK) }
@@ -159,15 +154,15 @@ fun AddEntryScreen(
   Column(
     modifier = Modifier
       .fillMaxSize()
-      .background(Color(0xFF5F65F1))
+      .background(c.heroStart)
   ) {
-    // Indigo gradient header matching Screen 3 reference
+    // Indigo gradient header
     IndigoHeroContainer {
       Column(
         modifier = Modifier
           .fillMaxWidth()
           .windowInsetsPadding(WindowInsets.statusBars)
-          .padding(horizontal = 12.dp, vertical = 10.dp),
+          .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
       ) {
         Row(
@@ -193,58 +188,63 @@ fun AddEntryScreen(
           Spacer(modifier = Modifier.size(48.dp))
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Surface(
           shape = RoundedCornerShape(999.dp),
           color = Color.White.copy(alpha = 0.18f)
         ) {
-          Row(modifier = Modifier.padding(3.dp)) {
+          Row(modifier = Modifier.padding(4.dp)) {
             listOf(false to "Expense", true to "Income").forEach { (inc, label) ->
               val active = isIncome == inc
               Box(
                 modifier = Modifier
+                  .minimumInteractiveComponentSize()
                   .clip(RoundedCornerShape(999.dp))
                   .background(if (active) Color.White else Color.Transparent)
                   .clickable { isIncome = inc }
-                  .padding(horizontal = 22.dp, vertical = 8.dp)
-                  .testTag(if (inc) "toggle_add_income" else "toggle_add_expense")
+                  .padding(horizontal = 24.dp, vertical = 10.dp)
+                  .testTag(if (inc) "toggle_add_income" else "toggle_add_expense"),
+                contentAlignment = Alignment.Center
               ) {
                 Text(
                   text = label,
                   style = MaterialTheme.typography.labelLarge,
-                  color = if (active) IndigoPrimary else Color.White,
-                  fontWeight = FontWeight.SemiBold
+                  color = if (active) c.heroStart else Color.White,
+                  fontWeight = FontWeight.SemiBold,
+                  maxLines = 1
                 )
               }
             }
           }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(18.dp))
         Text(
           text = "Enter Amount",
           style = MaterialTheme.typography.bodySmall,
-          color = Color.White.copy(alpha = 0.85f)
+          color = Color.White.copy(alpha = 0.86f)
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Row(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.Center,
-          modifier = Modifier.fillMaxWidth()
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
         ) {
           Text(
             text = "₹",
-            fontFamily = PlusJakartaSans,
+            fontFamily = OutfitFont,
             fontSize = 36.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White.copy(alpha = 0.9f)
+            color = Color.White.copy(alpha = 0.92f)
           )
-          Spacer(modifier = Modifier.width(4.dp))
+          Spacer(modifier = Modifier.width(6.dp))
           Box(contentAlignment = Alignment.Center) {
             if (amountText.isEmpty()) {
               Text(
                 text = "0.00",
-                fontFamily = PlusJakartaSans,
+                fontFamily = OutfitFont,
                 fontSize = 40.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White.copy(alpha = 0.45f)
@@ -262,27 +262,27 @@ fun AddEntryScreen(
               cursorBrush = SolidColor(Color.White),
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
               textStyle = TextStyle(
-                fontFamily = PlusJakartaSans,
+                fontFamily = OutfitFont,
                 fontSize = 40.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 textAlign = TextAlign.Center
               ),
               modifier = Modifier
-                .width(200.dp)
+                .widthIn(min = 120.dp, max = 260.dp)
                 .testTag("add_amount_input")
             )
           }
         }
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(20.dp))
       }
     }
 
-    // Rounded White Form Sheet matching Screen 3 reference
+    // Rounded Form Sheet matching active Light / Dark palette
     Surface(
       modifier = Modifier.weight(1f),
       shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-      color = CardSurface
+      color = c.cardSurface
     ) {
       Column(
         modifier = Modifier
@@ -293,17 +293,17 @@ fun AddEntryScreen(
           modifier = Modifier
             .weight(1f)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-          verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 20.dp, vertical = 22.dp),
+          verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
           Text(
             text = "Category",
             style = MaterialTheme.typography.titleMedium,
-            color = InkPrimary,
+            color = c.inkPrimary,
             fontWeight = FontWeight.Bold
           )
 
-          // 3-column Category Grid matching Screen 3 reference
+          // 3-column Category Grid with generous spacing
           val rows = remember(visibleCategories) { visibleCategories.take(9).chunked(3) }
           Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             rows.forEach { rowCats ->
@@ -317,34 +317,37 @@ fun AddEntryScreen(
                   Surface(
                     modifier = Modifier
                       .weight(1f)
-                      .height(74.dp)
+                      .height(78.dp)
                       .clip(RoundedCornerShape(16.dp))
                       .clickable { selectedCategoryId = cat.id }
                       .testTag("add_cat_${cat.name.lowercase()}"),
                     shape = RoundedCornerShape(16.dp),
-                    color = if (selected) IndigoSoftTint else SurfaceSubtle.copy(alpha = 0.65f),
+                    color = if (selected) c.primarySoftTint else c.surfaceSubtle,
                     border = BorderStroke(
                       width = if (selected) 1.5.dp else 1.dp,
-                      color = if (selected) IndigoBorderTint else CardBorder
+                      color = if (selected) c.primaryBorderTint else c.cardBorder
                     )
                   ) {
                     Column(
-                      modifier = Modifier.fillMaxSize(),
+                      modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
                       horizontalAlignment = Alignment.CenterHorizontally,
                       verticalArrangement = Arrangement.Center
                     ) {
                       Icon(
                         imageVector = categoryIconFor(cat.iconKey),
                         contentDescription = cat.name,
-                        tint = if (selected) IndigoPrimary else tint,
+                        tint = if (selected) c.primary else tint,
                         modifier = Modifier.size(22.dp)
                       )
-                      Spacer(modifier = Modifier.height(5.dp))
+                      Spacer(modifier = Modifier.height(6.dp))
                       Text(
                         text = cat.name,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) IndigoPrimary else InkSecondary,
+                        color = if (selected) c.primary else c.inkSecondary,
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                       )
@@ -356,50 +359,58 @@ fun AddEntryScreen(
             }
           }
 
-          // Date & Payment Account side-by-side matching Screen 3 reference
+          // Date & Payment Account side-by-side with safe icon spacing
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
           ) {
             Column(modifier = Modifier.weight(1f)) {
-              Text("Date", style = MaterialTheme.typography.labelMedium, color = InkSecondary)
+              Text("Date", style = MaterialTheme.typography.labelMedium, color = c.inkSecondary)
               Spacer(modifier = Modifier.height(6.dp))
               Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = SurfaceSubtle,
-                border = BorderStroke(1.dp, CardBorder),
+                color = c.surfaceSubtle,
+                border = BorderStroke(1.dp, c.cardBorder),
                 modifier = Modifier
                   .fillMaxWidth()
-                  .height(50.dp)
+                  .height(52.dp)
                   .clickable { showDatePicker = true }
                   .testTag("add_date_button")
               ) {
                 Row(
-                  modifier = Modifier.padding(horizontal = 12.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.SpaceBetween
+                  modifier = Modifier.padding(horizontal = 14.dp),
+                  verticalAlignment = Alignment.CenterVertically
                 ) {
                   Text(
                     text = DateUtilsLocal.formatShortDate(selectedDateMillis),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
-                    color = InkPrimary
+                    color = c.inkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                   )
-                  Icon(Icons.Rounded.CalendarToday, contentDescription = "Pick date", tint = InkSecondary, modifier = Modifier.size(18.dp))
+                  Spacer(modifier = Modifier.width(8.dp))
+                  Icon(
+                    Icons.Rounded.CalendarToday,
+                    contentDescription = "Pick date",
+                    tint = c.inkSecondary,
+                    modifier = Modifier.size(18.dp)
+                  )
                 }
               }
             }
 
             Column(modifier = Modifier.weight(1f)) {
-              Text("Account", style = MaterialTheme.typography.labelMedium, color = InkSecondary)
+              Text("Account", style = MaterialTheme.typography.labelMedium, color = c.inkSecondary)
               Spacer(modifier = Modifier.height(6.dp))
               Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = SurfaceSubtle,
-                border = BorderStroke(1.dp, CardBorder),
+                color = c.surfaceSubtle,
+                border = BorderStroke(1.dp, c.cardBorder),
                 modifier = Modifier
                   .fillMaxWidth()
-                  .height(50.dp)
+                  .height(52.dp)
                   .clickable {
                     val idx = BankType.ALL_IN_ORDER.indexOf(selectedBank)
                     selectedBank = BankType.ALL_IN_ORDER[(idx + 1) % BankType.ALL_IN_ORDER.size]
@@ -407,19 +418,25 @@ fun AddEntryScreen(
                   .testTag("add_account_cycle_button")
               ) {
                 Row(
-                  modifier = Modifier.padding(horizontal = 12.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.SpaceBetween
+                  modifier = Modifier.padding(horizontal = 14.dp),
+                  verticalAlignment = Alignment.CenterVertically
                 ) {
                   Text(
-                    text = selectedBank.displayName,
+                    text = if (selectedBank == BankType.CASH_MANUAL) "Cash" else selectedBank.displayName,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
-                    color = InkPrimary,
+                    color = c.inkPrimary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                   )
-                  Icon(Icons.Rounded.AccountBalance, contentDescription = "Switch account", tint = InkSecondary, modifier = Modifier.size(18.dp))
+                  Spacer(modifier = Modifier.width(8.dp))
+                  Icon(
+                    Icons.Rounded.AccountBalance,
+                    contentDescription = "Switch account",
+                    tint = c.inkSecondary,
+                    modifier = Modifier.size(18.dp)
+                  )
                 }
               }
             }
@@ -433,21 +450,26 @@ fun AddEntryScreen(
             BankType.ALL_IN_ORDER.forEach { bank ->
               val active = selectedBank == bank
               Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = if (active) IndigoSoftTint else SurfaceSubtle,
-                border = BorderStroke(1.dp, if (active) IndigoPrimary else CardBorder),
+                shape = RoundedCornerShape(12.dp),
+                color = if (active) c.primarySoftTint else c.surfaceSubtle,
+                border = BorderStroke(1.dp, if (active) c.primary else c.cardBorder),
                 modifier = Modifier
                   .weight(1f)
-                  .height(38.dp)
+                  .minimumInteractiveComponentSize()
+                  .height(46.dp)
                   .clickable { selectedBank = bank }
               ) {
-                Box(contentAlignment = Alignment.Center) {
+                Box(
+                  contentAlignment = Alignment.Center,
+                  modifier = Modifier.padding(horizontal = 6.dp)
+                ) {
                   Text(
                     text = if (bank == BankType.CASH_MANUAL) "Cash" else bank.displayName,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                    color = if (active) IndigoPrimary else InkSecondary,
-                    maxLines = 1
+                    color = if (active) c.primary else c.inkSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                   )
                 }
               }
@@ -456,7 +478,7 @@ fun AddEntryScreen(
 
           // Note / Merchant field
           Column {
-            Text("Note / Merchant", style = MaterialTheme.typography.labelMedium, color = InkSecondary)
+            Text("Note / Merchant", style = MaterialTheme.typography.labelMedium, color = c.inkSecondary)
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
               value = note,
@@ -465,10 +487,14 @@ fun AddEntryScreen(
               singleLine = true,
               shape = RoundedCornerShape(14.dp),
               colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = CardBorder,
-                focusedBorderColor = IndigoPrimary,
-                unfocusedContainerColor = SurfaceSubtle,
-                focusedContainerColor = CardSurface
+                focusedTextColor = c.inkPrimary,
+                unfocusedTextColor = c.inkPrimary,
+                focusedPlaceholderColor = c.inkMuted,
+                unfocusedPlaceholderColor = c.inkMuted,
+                unfocusedBorderColor = c.cardBorder,
+                focusedBorderColor = c.primary,
+                unfocusedContainerColor = c.surfaceSubtle,
+                focusedContainerColor = c.cardSurface
               ),
               modifier = Modifier
                 .fillMaxWidth()
@@ -479,8 +505,8 @@ fun AddEntryScreen(
           // Attach receipt row using zero-permission Android Photo Picker
           Surface(
             shape = RoundedCornerShape(14.dp),
-            color = SurfaceSubtle,
-            border = BorderStroke(1.dp, CardBorder),
+            color = c.surfaceSubtle,
+            border = BorderStroke(1.dp, c.cardBorder),
             modifier = Modifier
               .fillMaxWidth()
               .clickable {
@@ -498,11 +524,16 @@ fun AddEntryScreen(
                   contentDescription = "Receipt thumbnail",
                   contentScale = ContentScale.Crop,
                   modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(10.dp))
                 )
               } else {
-                Icon(Icons.Rounded.Image, contentDescription = null, tint = InkSecondary, modifier = Modifier.size(22.dp))
+                Icon(
+                  Icons.Rounded.Image,
+                  contentDescription = null,
+                  tint = c.inkSecondary,
+                  modifier = Modifier.size(22.dp)
+                )
               }
               Spacer(modifier = Modifier.width(12.dp))
               Column(modifier = Modifier.weight(1f)) {
@@ -510,12 +541,13 @@ fun AddEntryScreen(
                   text = if (receiptUri != null) "Receipt attached" else "Attach receipt",
                   style = MaterialTheme.typography.bodyMedium,
                   fontWeight = FontWeight.Medium,
-                  color = InkPrimary
+                  color = c.inkPrimary
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                   text = "Optional — pick securely via Photo Picker",
                   style = MaterialTheme.typography.labelSmall,
-                  color = InkMuted
+                  color = c.inkMuted
                 )
               }
             }
@@ -536,20 +568,25 @@ fun AddEntryScreen(
             )
           },
           shape = RoundedCornerShape(16.dp),
-          colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary),
+          colors = ButtonDefaults.buttonColors(
+            containerColor = c.primary,
+            contentColor = Color.White
+          ),
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .padding(horizontal = 20.dp, vertical = 14.dp)
             .height(54.dp)
             .testTag("add_save_button")
         ) {
           val actionName = if (isIncome) "Save Income" else "Save Expense"
-          val suffix = parsedPreview?.let { " • ${MoneyUtils.formatRupees(it)}" }.orEmpty()
+          val suffix = parsedPreview?.let { "  •  ${MoneyUtils.formatRupees(it)}" }.orEmpty()
           Text(
             text = "$actionName$suffix",
             style = MaterialTheme.typography.titleMedium,
             color = Color.White,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
           )
         }
       }

@@ -8,9 +8,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.database.RupeeTrackDatabase
 import com.example.data.local.entity.TransactionEntity
 import com.example.data.local.entity.UnrecognizedAlertEntity
+import com.example.data.local.preferences.AppPreferencesDataStore
 import com.example.domain.model.BankType
 import com.example.domain.model.ReviewStatus
 import com.example.domain.model.SourceType
+import com.example.domain.model.ThemeMode
 import com.example.domain.model.TransactionType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -119,5 +121,20 @@ class ExampleRobolectricTest {
 
     db.unrecognizedAlertDao().updateStatus(inserted, ReviewStatus.DISMISSED)
     assertEquals(0, db.unrecognizedAlertDao().observePendingCount().first())
+  }
+
+  @Test
+  fun `theme mode defaults to system and persists toggle updates`() = runBlocking {
+    val prefs = AppPreferencesDataStore(context)
+    assertEquals(ThemeMode.SYSTEM, prefs.themeMode.first())
+
+    prefs.setThemeMode(ThemeMode.DARK)
+    assertEquals(ThemeMode.DARK, prefs.themeMode.first())
+
+    prefs.setThemeMode(ThemeMode.LIGHT)
+    assertEquals(ThemeMode.LIGHT, prefs.themeMode.first())
+
+    prefs.setThemeMode(ThemeMode.SYSTEM)
+    assertEquals(ThemeMode.SYSTEM, prefs.themeMode.first())
   }
 }

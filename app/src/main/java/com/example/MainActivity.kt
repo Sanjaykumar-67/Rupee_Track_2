@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
@@ -56,7 +57,7 @@ import com.example.presentation.transactions.AddEntryScreen
 import com.example.presentation.transactions.TransactionDetailsScreen
 import com.example.presentation.transactions.TransactionHistoryScreen
 import com.example.presentation.viewmodel.MainViewModel
-import com.example.ui.theme.IndigoPrimary
+import com.example.ui.theme.AppColors
 import com.example.ui.theme.RupeeTrackTheme
 
 object RupeeTrackRoutes {
@@ -80,10 +81,11 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     val app = application as RupeeTrackApplication
     setContent {
-      RupeeTrackTheme {
-        val vm: MainViewModel = viewModel(
-          factory = MainViewModel.Factory(app.container, applicationContext)
-        )
+      val vm: MainViewModel = viewModel(
+        factory = MainViewModel.Factory(app.container, applicationContext)
+      )
+      val themeMode by vm.themeMode.collectAsStateWithLifecycle()
+      RupeeTrackTheme(themeMode = themeMode) {
         RupeeTrackAppRoot(vm = vm, activity = this)
       }
     }
@@ -163,9 +165,13 @@ private fun RupeeTrackAppRoot(vm: MainViewModel, activity: ComponentActivity) {
     }
   }
 
+  val c = AppColors
   if (showDeniedSettingsDialog) {
     AlertDialog(
       onDismissRequest = { showDeniedSettingsDialog = false },
+      containerColor = c.cardSurface,
+      titleContentColor = c.inkPrimary,
+      textContentColor = c.inkSecondary,
       title = { Text("Enable SMS Access in Settings") },
       text = {
         Text("SMS permissions were denied. To automatically import Indian Bank and Canara Bank transaction alerts, open App Settings → Permissions → SMS and allow access. You can keep using manual entry anytime.")
@@ -176,7 +182,7 @@ private fun RupeeTrackAppRoot(vm: MainViewModel, activity: ComponentActivity) {
             showDeniedSettingsDialog = false
             openAppSettings()
           },
-          colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary)
+          colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = Color.White)
         ) { Text("Open Settings") }
       },
       dismissButton = {
@@ -286,8 +292,11 @@ private fun RupeeTrackAppRoot(vm: MainViewModel, activity: ComponentActivity) {
         val alerts by vm.pendingAlerts.collectAsStateWithLifecycle()
         val budgetState by vm.budgetState.collectAsStateWithLifecycle()
         val errorLogs by vm.errorLogs.collectAsStateWithLifecycle()
+        val themeMode by vm.themeMode.collectAsStateWithLifecycle()
 
         SettingsAndSyncScreen(
+          themeMode = themeMode,
+          onSelectThemeMode = vm::setThemeMode,
           permissionStatus = permissionStatus,
           smsAutoSyncEnabled = autoSync,
           telemetry = telemetry,
@@ -404,7 +413,7 @@ private fun RupeeTrackAppRoot(vm: MainViewModel, activity: ComponentActivity) {
       hostState = snackbarHostState,
       modifier = Modifier
         .align(Alignment.BottomCenter)
-        .padding(bottom = if (showBottomBar) 92.dp else 20.dp)
+        .padding(bottom = if (showBottomBar) 98.dp else 20.dp)
     )
   }
 }
