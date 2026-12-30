@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Rupee Track</string>
+    <string name="bank_indian">Indian Bank</string>
+    <string name="bank_canara">Canara Bank</string>
+    <string name="bank_cash">Cash / Manual</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_insight">Insight</string>
+    <string name="nav_add">Add transaction</string>
+    <string name="nav_budget">Budget</string>
+    <string name="nav_settings">Settings</string>
+    <string name="sms_disclosure_title">Local Bank SMS Sync</string>
+    <string name="sms_disclosure_body">Rupee Track reads only Canara Bank and Indian Bank transaction alerts locally on your device to track debits, credits, refunds, and your ₹250 daily budget. OTPs, promotional messages, and personal chats are ignored and never uploaded.</string>
+    <string name="sms_enable_cta">Enable SMS Sync</string>
+    <string name="sms_skip_cta">Continue Manually</string>
+    <string name="sms_no_balance">No SMS balance available</string>
+    <string name="sms_balance_disclaimer">Last balance reported by bank SMS</string>
+</resources>
